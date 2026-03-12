@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the phase-four editing shell', async ({ page }) => {
+test('renders the phase-five persistence shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
-		page.getByRole('heading', { level: 1, name: 'SVGPlus coordinate comparison' })
+		page.getByRole('heading', { level: 1, name: 'SVGPlus session persistence' })
 	).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
@@ -225,4 +225,67 @@ test('shows authored versus transformed metrics in the comparison panel', async 
 	const transformPanel = page.getByRole('region', { name: 'Transform draft' });
 	await expect(transformPanel.locator('.readiness-panel strong')).toHaveText('Bake ready');
 	await expect(transformPanel.locator('.stack-list')).toContainText('+12 x, 0 y');
+});
+
+test('restores the saved session after a reload', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'persist.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><rect width="40" height="24" x="12" y="10" fill="tomato" /></svg>'
+		)
+	});
+
+	const rect = page.locator('[data-svgplus-node-id="rect-1"]');
+	await rect.evaluate((node) => {
+		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	});
+
+	await page.getByRole('spinbutton', { name: 'Nudge step' }).fill('12');
+	await page.getByRole('button', { name: 'Nudge right' }).click();
+	await page.getByRole('button', { name: 'Enable cleanup pass' }).click();
+
+	await expect(page.getByLabel('Generated SVG output')).toHaveValue(/x="24"/);
+	await expect(page.getByRole('region', { name: 'Cleanup pass' })).toContainText(
+		'Normalization on'
+	);
+
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+
+	await expect(
+		page.getByLabel('Application status').getByText('Rect 1', { exact: true })
+	).toBeVisible();
+	await expect(page.getByLabel('Generated SVG output')).toHaveValue(/x="24"/);
+	await expect(page.getByLabel('SVG source')).toHaveValue(/x="12"/);
+	await expect(page.getByRole('region', { name: 'Cleanup pass' })).toContainText(
+		'Normalization on'
+	);
+});
+
+test('downloads generated output when the save picker is unavailable', async ({ page }) => {
+	await page.addInitScript(() => {
+		// @ts-expect-error test-only override
+		delete window.showSaveFilePicker;
+	});
+
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'export.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><rect width="40" height="24" x="12" y="10" fill="tomato" /></svg>'
+		)
+	});
+
+	const downloadPromise = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save output' }).click();
+	const download = await downloadPromise;
+
+	expect(download.suggestedFilename()).toBe('export-output.svg');
 });

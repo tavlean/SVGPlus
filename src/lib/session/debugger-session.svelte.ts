@@ -128,6 +128,15 @@ export function setCleanupReport(entries: string[]) {
 	session.cleanupReport = entries;
 }
 
+export function replaceTransformDraft(draft: TransformDraft) {
+	session.transformDraft.mode = draft.mode;
+	session.transformDraft.translateX = draft.translateX;
+	session.transformDraft.translateY = draft.translateY;
+	session.transformDraft.rotate = draft.rotate;
+	session.transformDraft.scaleX = draft.scaleX;
+	session.transformDraft.scaleY = draft.scaleY;
+}
+
 export function setOutputWarnings(entries: SessionWarning[]) {
 	session.outputWarnings = entries;
 	refreshWarnings();

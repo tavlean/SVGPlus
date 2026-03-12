@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { onMount } from 'svelte';
 	import {
 		compareNodeMetrics,
 		summarizeBakeReadiness,
@@ -8,9 +9,16 @@
 	import { cleanupSvgMarkup } from '$lib/svg/cleanup';
 	import { translateSelectedNodeMarkup } from '$lib/svg/edit';
 	import {
+		createPersistedSessionSnapshot,
+		parsePersistedSession,
+		SVGPLUS_SESSION_STORAGE_KEY
+	} from '$lib/session/persistence';
+	import {
 		appendWarning,
 		applyImportedSvg,
 		applyWorkingDocument,
+		replaceTransformDraft,
+		resetSessionShell,
 		resetTransformDraft,
 		setCleanupMode,
 		setCleanupReport,
@@ -21,6 +29,7 @@
 		updateTransformDraft,
 		session
 	} from '$lib/session/debugger-session.svelte';
+	import { saveSvgFile } from '$lib/svg/files';
 	import { inspectSelectedNodeFromMarkup, inspectSvgDocument } from '$lib/svg/inspect';
 	import { materializeOutput } from '$lib/svg/output';
 	import { svgPreviewAttachment } from '$lib/svg/preview';
@@ -33,23 +42,24 @@
 	};
 
 	const milestoneHighlights = [
-		'Selected simple shapes can now be repositioned with builder-style edit controls.',
-		'Direct editing mutates the working SVG model while Source remains as imported text.',
-		'Builder-style interaction now sits on top of the debugger workflow instead of replacing it.'
+		'Local session restore keeps source, working model, selection, and cleanup mode in sync.',
+		'Source and Output can now be saved directly with File System Access when the browser allows it.',
+		'The final review guide maps every branch and worktree so each phase can be reopened quickly.'
 	];
 
 	const upcomingSlices = [
-		'Phase five persistence, file workflow hardening, and desktop-oriented polish'
+		'The planned roadmap is complete in this branch; later expansion can layer desktop packaging on top.'
 	];
 
 	const previewNotes = [
-		'Phase four turns the preview workflow into an editor for supported shape translation.',
-		'The preview remains the canonical visual state while Output stays separately promotable.',
-		'Path nodes stay inspect-only and cannot be dragged directly.'
+		'The preview remains the canonical working surface while the restored session state rehydrates around it.',
+		'Output still stays separately promotable even when the session is resumed from local storage.',
+		'Path nodes remain inspect-only, and unsupported bake cases continue to warn instead of guessing.'
 	];
 
 	let isDropActive = $state(false);
 	let nudgeStep = $state(4);
+	let persistenceReady = $state(false);
 	let warningCount = $derived(session.warnings.length);
 	let sourceLength = $derived(session.rawSource.length);
 	let outputLength = $derived(session.generatedOutput.length);
@@ -129,6 +139,61 @@
 			onTranslateSelection: (deltaX, deltaY) => handlePreviewTranslate(deltaX, deltaY)
 		})
 	);
+
+	onMount(() => {
+		const snapshot = parsePersistedSession(
+			window.localStorage.getItem(SVGPLUS_SESSION_STORAGE_KEY)
+		);
+
+		if (!snapshot) {
+			persistenceReady = true;
+			return;
+		}
+
+		const sanitized = sanitizeSvgSource(snapshot.rawSource, window);
+		applyImportedSvg({
+			method: snapshot.lastImportMethod,
+			fileName: snapshot.importedFileName,
+			...sanitized
+		});
+
+		const restoredDocument =
+			inspectSvgDocument(snapshot.workingMarkup, window) ??
+			inspectSvgDocument(sanitized.sanitizedSource, window);
+		applyWorkingDocument(restoredDocument);
+		setCleanupMode(snapshot.cleanupMode);
+		replaceTransformDraft(snapshot.transformDraft);
+
+		if (snapshot.selectedId) {
+			selectWorkingNode(snapshot.selectedId);
+		}
+
+		syncMaterializedState();
+		persistenceReady = true;
+	});
+
+	$effect(() => {
+		if (!browser || !persistenceReady) {
+			return;
+		}
+
+		const snapshot = createPersistedSessionSnapshot({
+			rawSource: session.rawSource,
+			workingDocument: session.workingDocument,
+			importedFileName: session.importedFileName,
+			lastImportMethod: session.lastImportMethod,
+			selection: session.selection,
+			transformDraft: session.transformDraft,
+			cleanupMode: session.cleanupMode
+		});
+
+		if (!snapshot) {
+			window.localStorage.removeItem(SVGPLUS_SESSION_STORAGE_KEY);
+			return;
+		}
+
+		window.localStorage.setItem(SVGPLUS_SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+	});
 
 	function looksLikeSvg(input: string): boolean {
 		return /<svg[\s>]/i.test(input);
@@ -234,6 +299,18 @@
 		syncMaterializedState();
 	}
 
+	function buildSuggestedName(kind: 'source' | 'output') {
+		const base =
+			session.importedFileName?.replace(/\.svg$/i, '') ||
+			(session.selection?.label ?? 'svgplus-session')
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/^-+|-+$/g, '') ||
+			'svgplus-session';
+
+		return `${base}-${kind}.svg`;
+	}
+
 	function isEditableTarget(target: EventTarget | null) {
 		return (
 			target instanceof HTMLInputElement ||
@@ -309,6 +386,54 @@
 				message: 'Output copy failed because clipboard access was blocked.'
 			});
 		}
+	}
+
+	async function handleSaveOutput() {
+		if (!browser || !session.generatedOutput) {
+			return;
+		}
+
+		try {
+			await saveSvgFile({
+				contents: session.generatedOutput,
+				suggestedName: buildSuggestedName('output'),
+				domWindow: window
+			});
+		} catch {
+			noteActionFailure(
+				'SAVE_OUTPUT_FAILED',
+				'Output save failed because the browser blocked file access or the save dialog was cancelled.'
+			);
+		}
+	}
+
+	async function handleSaveSource() {
+		if (!browser || !session.rawSource) {
+			return;
+		}
+
+		try {
+			await saveSvgFile({
+				contents: session.rawSource,
+				suggestedName: buildSuggestedName('source'),
+				domWindow: window
+			});
+		} catch {
+			noteActionFailure(
+				'SAVE_SOURCE_FAILED',
+				'Source save failed because the browser blocked file access or the save dialog was cancelled.'
+			);
+		}
+	}
+
+	function handleClearSavedSession() {
+		if (!browser) {
+			return;
+		}
+
+		window.localStorage.removeItem(SVGPLUS_SESSION_STORAGE_KEY);
+		resetSessionShell();
+		syncMaterializedState();
 	}
 
 	function handlePromoteOutput() {
@@ -455,11 +580,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 4 / Complete</p>
-			<h1>SVGPlus coordinate comparison</h1>
+			<p class="eyebrow">Phase 5 / Complete</p>
+			<h1>SVGPlus session persistence</h1>
 			<p class="lede">
-				Phase four starts turning the debugger into an editor with builder-style move controls for
-				supported shapes while the source-versus-output split stays intact.
+				Phase five closes the roadmap with local session restore, direct source and output export,
+				and a review guide that keeps every checkpoint easy to reopen.
 			</p>
 		</div>
 
@@ -548,6 +673,29 @@
 						<li>{item}</li>
 					{/each}
 				</ul>
+			</section>
+
+			<section class="info-card stack-gap" aria-labelledby="persistence-title">
+				<div class="card-header">
+					<h3 id="persistence-title">Session persistence</h3>
+					<span class="subtle-chip">{persistenceReady ? 'Ready' : 'Restoring'}</span>
+				</div>
+				<p>
+					The current source, working markup, selection, cleanup mode, and transform draft are
+					restored from this browser automatically.
+				</p>
+				<div class="button-row compact-actions">
+					<button type="button" disabled={!session.rawSource} onclick={handleSaveSource}>
+						Save source
+					</button>
+					<button
+						type="button"
+						disabled={!session.rawSource && !session.workingDocument}
+						onclick={handleClearSavedSession}
+					>
+						Clear saved session
+					</button>
+				</div>
 			</section>
 
 			<section class="info-card stack-gap" aria-labelledby="checkpoint-guide-title">
@@ -862,7 +1010,9 @@
 			<section class="info-card stack-gap" aria-labelledby="edit-title">
 				<div class="card-header">
 					<h3 id="edit-title">Edit controls</h3>
-					<span class="subtle-chip">{session.selection?.kind === 'path' ? 'Inspect only' : 'Working model'}</span>
+					<span class="subtle-chip"
+						>{session.selection?.kind === 'path' ? 'Inspect only' : 'Working model'}</span
+					>
 				</div>
 				<p class="inspector-note">
 					Use nudges to reposition the selected simple shape in SVG space without mutating the
@@ -957,6 +1107,9 @@
 			<div class="button-row">
 				<button type="button" disabled={!canPromoteOutput} onclick={handlePromoteOutput}>
 					Promote output to source
+				</button>
+				<button type="button" disabled={!session.generatedOutput} onclick={handleSaveOutput}>
+					Save output
 				</button>
 				<button type="button" disabled={!session.generatedOutput} onclick={handleCopyOutput}>
 					Copy output
