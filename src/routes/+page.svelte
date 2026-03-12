@@ -1,12 +1,19 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import {
 		appendWarning,
 		applyImportedSvg,
 		applyWorkingDocument,
+		resetTransformDraft,
 		selectWorkingNode,
+		setGeneratedOutput,
+		setRuntimeWarnings,
+		setTransformMode,
+		updateTransformDraft,
 		session
 	} from '$lib/session/debugger-session.svelte';
 	import { inspectSvgDocument } from '$lib/svg/inspect';
+	import { materializeOutput } from '$lib/svg/output';
 	import { svgPreviewAttachment } from '$lib/svg/preview';
 	import { sanitizeSvgSource } from '$lib/svg/sanitize';
 	import type { ImportMethod } from '$lib/svg/types';
@@ -17,16 +24,18 @@
 	};
 
 	const milestoneHighlights = [
-		'Selected simple shapes now render world-space overlays directly in the preview.',
-		'Polygon and polyline points are indexed and edge lengths are labeled in place.',
-		'Path nodes remain inspect-only, with metrics in the inspector and no edit handles.'
+		'Translate, rotate, and scale now drive a baked preview/output loop for simple shapes.',
+		'Output is generated from the working model while Source remains unchanged until promotion.',
+		'Unsupported bake cases stay disabled with explicit warnings instead of silent transform drift.'
 	];
 
-	const upcomingSlices = ['Geometry overlays, transform controls, and canonical output'];
+	const upcomingSlices = [
+		'Accessibility, keyboard polish, warning cleanup, and phase-one stabilization'
+	];
 
 	const previewNotes = [
-		'Overlays are drawn in SVG space after the sanitized document is mounted.',
-		'Simple shapes show geometry hints without mutating the imported source.',
+		'The preview now reflects the current transform draft before Source is promoted.',
+		'Output is serialized from the same working model used by the preview surface.',
 		'Path nodes stay inspect-only throughout phase one.'
 	];
 
@@ -35,11 +44,40 @@
 	let sourceLength = $derived(session.rawSource.length);
 	let outputLength = $derived(session.generatedOutput.length);
 	let previewReady = $derived(session.workingDocument !== null);
-	let previewMarkup = $derived(session.workingDocument?.annotatedSvgSource ?? '');
 	let importLabel = $derived(
 		session.lastImportMethod === 'idle'
 			? 'Waiting'
-			: session.lastImportMethod[0].toUpperCase() + session.lastImportMethod.slice(1)
+			: session.lastImportMethod === 'promote'
+				? 'Promoted'
+				: session.lastImportMethod[0].toUpperCase() + session.lastImportMethod.slice(1)
+	);
+	let transformDirty = $derived(
+		session.transformDraft.translateX !== 0 ||
+			session.transformDraft.translateY !== 0 ||
+			session.transformDraft.rotate !== 0 ||
+			session.transformDraft.scaleX !== 1 ||
+			session.transformDraft.scaleY !== 1
+	);
+	let materialized = $derived.by(() => {
+		if (!browser || !session.workingDocument) {
+			return {
+				previewMarkup: session.workingDocument?.annotatedSvgSource ?? '',
+				outputMarkup: session.generatedOutput,
+				canPromote: false,
+				warnings: []
+			};
+		}
+
+		return materializeOutput({
+			annotatedSource: session.workingDocument.annotatedSvgSource,
+			selectedId: session.selection?.id ?? null,
+			draft: session.transformDraft,
+			domWindow: window
+		});
+	});
+	let previewMarkup = $derived(materialized.previewMarkup);
+	let canPromoteOutput = $derived(
+		session.generatedOutput.length > 0 && (!transformDirty || materialized.canPromote)
 	);
 	let sourceMetrics = $derived([
 		{ label: 'Source chars', value: sourceLength.toLocaleString() },
@@ -47,13 +85,16 @@
 	] satisfies PaneMetric[]);
 	let outputMetrics = $derived([
 		{ label: 'Output chars', value: outputLength.toLocaleString() },
-		{ label: 'Preview', value: previewReady ? 'Interactive' : 'Empty' }
+		{
+			label: 'Bake',
+			value: !previewReady ? 'Idle' : canPromoteOutput ? 'Ready' : 'Hold'
+		}
 	] satisfies PaneMetric[]);
 	let previewAttachment = $derived(
 		svgPreviewAttachment({
 			markup: previewMarkup,
 			selectedId: session.selection?.id ?? null,
-			onSelect: (nodeId) => selectWorkingNode(nodeId)
+			onSelect: (nodeId) => handleSelection(nodeId)
 		})
 	);
 
@@ -69,6 +110,88 @@
 			...result
 		});
 		applyWorkingDocument(inspectSvgDocument(result.sanitizedSource, window));
+		resetTransformDraft();
+		syncMaterializedState();
+	}
+
+	function handleSelection(nodeId: string | null) {
+		selectWorkingNode(nodeId);
+		syncMaterializedState();
+	}
+
+	function handleTransformNumberInput(
+		key: 'translateX' | 'translateY' | 'rotate' | 'scaleX' | 'scaleY',
+		mode: 'translate' | 'rotate' | 'scale',
+		event: Event
+	) {
+		const input = event.currentTarget as HTMLInputElement;
+		const fallback = key === 'scaleX' || key === 'scaleY' ? 1 : 0;
+		const nextValue = input.value === '' ? fallback : Number(input.value);
+		updateTransformDraft(key, Number.isFinite(nextValue) ? nextValue : fallback, mode);
+		syncMaterializedState();
+	}
+
+	function handleResetDraft() {
+		resetTransformDraft();
+		syncMaterializedState();
+	}
+
+	function syncMaterializedState() {
+		if (!browser || !session.workingDocument) {
+			setGeneratedOutput('');
+			setRuntimeWarnings([]);
+			return;
+		}
+
+		const next = materializeOutput({
+			annotatedSource: session.workingDocument.annotatedSvgSource,
+			selectedId: session.selection?.id ?? null,
+			draft: session.transformDraft,
+			domWindow: window
+		});
+		setGeneratedOutput(next.outputMarkup);
+		setRuntimeWarnings(next.warnings);
+	}
+
+	async function handleCopyOutput() {
+		if (!session.generatedOutput) {
+			return;
+		}
+
+		if (!navigator.clipboard?.writeText) {
+			appendWarning({
+				code: 'COPY_UNAVAILABLE',
+				level: 'warning',
+				message: 'Clipboard write access is unavailable, so Output could not be copied.'
+			});
+			return;
+		}
+
+		try {
+			await navigator.clipboard.writeText(session.generatedOutput);
+		} catch {
+			appendWarning({
+				code: 'COPY_FAILED',
+				level: 'warning',
+				message: 'Output copy failed because clipboard access was blocked.'
+			});
+		}
+	}
+
+	function handlePromoteOutput() {
+		if (!browser || !canPromoteOutput || !session.generatedOutput) {
+			return;
+		}
+
+		const result = sanitizeSvgSource(session.generatedOutput, window);
+		applyImportedSvg({
+			method: 'promote',
+			fileName: null,
+			...result
+		});
+		applyWorkingDocument(inspectSvgDocument(result.sanitizedSource, window));
+		resetTransformDraft();
+		syncMaterializedState();
 	}
 
 	function noteActionFailure(code: string, message: string) {
@@ -199,11 +322,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 1 / Milestone 4</p>
-			<h1>SVGPlus geometry overlays</h1>
+			<p class="eyebrow">Phase 1 / Milestone 5</p>
+			<h1>SVGPlus transform baking loop</h1>
 			<p class="lede">
-				Selected shapes now project lightweight debug overlays into the preview so points, segments,
-				radii, and bounding boxes can be inspected in the same SVG space as the artwork.
+				Translate, rotate, and scale now update the preview and generate a separate baked Output,
+				while Source stays frozen until you explicitly promote the result.
 			</p>
 		</div>
 
@@ -411,8 +534,8 @@
 								Path inspection is read-only in phase one. Metrics stay available, but no preview
 								handles are rendered.
 							{:else}
-								Preview overlays are shown in SVG space for the active shape and update on
-								reselection.
+								Preview overlays stay active while the transform draft is baked into the separate
+								Output pane.
 							{/if}
 						</p>
 					</div>
@@ -426,6 +549,87 @@
 						</ul>
 					</div>
 				{/if}
+			</section>
+
+			<section class="info-card stack-gap" aria-labelledby="transform-title">
+				<div class="card-header">
+					<h3 id="transform-title">Transform draft</h3>
+					<span class="subtle-chip">{canPromoteOutput ? 'Bake ready' : 'Review warnings'}</span>
+				</div>
+				<p class="inspector-note">
+					Adjust the selected shape in SVG space. The preview updates immediately, while Output
+					remains a separate baked result until promotion.
+				</p>
+
+				<div class="mode-row" role="tablist" aria-label="Transform mode">
+					<button
+						type="button"
+						class:mode-active={session.transformDraft.mode === 'translate'}
+						onclick={() => setTransformMode('translate')}>Translate</button
+					>
+					<button
+						type="button"
+						class:mode-active={session.transformDraft.mode === 'rotate'}
+						onclick={() => setTransformMode('rotate')}>Rotate</button
+					>
+					<button
+						type="button"
+						class:mode-active={session.transformDraft.mode === 'scale'}
+						onclick={() => setTransformMode('scale')}>Scale</button
+					>
+				</div>
+
+				<div class="transform-grid">
+					<label class="field">
+						<span>Translate X</span>
+						<input
+							type="number"
+							step="1"
+							value={session.transformDraft.translateX}
+							oninput={(event) => handleTransformNumberInput('translateX', 'translate', event)}
+						/>
+					</label>
+					<label class="field">
+						<span>Translate Y</span>
+						<input
+							type="number"
+							step="1"
+							value={session.transformDraft.translateY}
+							oninput={(event) => handleTransformNumberInput('translateY', 'translate', event)}
+						/>
+					</label>
+					<label class="field">
+						<span>Rotate</span>
+						<input
+							type="number"
+							step="1"
+							value={session.transformDraft.rotate}
+							oninput={(event) => handleTransformNumberInput('rotate', 'rotate', event)}
+						/>
+					</label>
+					<label class="field">
+						<span>Scale X</span>
+						<input
+							type="number"
+							step="0.1"
+							value={session.transformDraft.scaleX}
+							oninput={(event) => handleTransformNumberInput('scaleX', 'scale', event)}
+						/>
+					</label>
+					<label class="field">
+						<span>Scale Y</span>
+						<input
+							type="number"
+							step="0.1"
+							value={session.transformDraft.scaleY}
+							oninput={(event) => handleTransformNumberInput('scaleY', 'scale', event)}
+						/>
+					</label>
+				</div>
+
+				<div class="button-row compact-actions">
+					<button type="button" onclick={handleResetDraft}>Reset draft</button>
+				</div>
 			</section>
 
 			<section class="info-card stack-gap" aria-labelledby="warning-title">
@@ -451,8 +655,12 @@
 			</label>
 
 			<div class="button-row">
-				<button type="button" disabled>Promote output to source</button>
-				<button type="button" disabled>Copy output</button>
+				<button type="button" disabled={!canPromoteOutput} onclick={handlePromoteOutput}>
+					Promote output to source
+				</button>
+				<button type="button" disabled={!session.generatedOutput} onclick={handleCopyOutput}>
+					Copy output
+				</button>
 			</div>
 		</section>
 	</main>

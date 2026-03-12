@@ -1,44 +1,73 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the milestone-four overlay shell', async ({ page }) => {
+test('renders the milestone-five transform shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
-		page.getByRole('heading', { level: 1, name: 'SVGPlus geometry overlays' })
+		page.getByRole('heading', { level: 1, name: 'SVGPlus transform baking loop' })
 	).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Selection and output' })).toBeVisible();
 });
 
-test('imports a polygon and renders indexed point overlays', async ({ page }) => {
+test('rotates a selected rect and keeps source unchanged until promotion', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 
 	await page.locator('input[type="file"]').setInputFiles({
-		name: 'polygon.svg',
+		name: 'rect.svg',
 		mimeType: 'image/svg+xml',
 		buffer: Buffer.from(
-			'<svg viewBox="0 0 120 80"><polygon points="10,10 80,10 45,60" fill="none" stroke="tomato" stroke-width="2" /></svg>'
+			'<svg viewBox="0 0 120 80"><rect width="40" height="24" x="12" y="10" fill="tomato" /></svg>'
 		)
 	});
 
-	const previewRect = page.locator('[data-svgplus-node-id="polygon-1"]');
-	await expect(page.locator('.preview-art svg')).toBeVisible();
-	await expect(previewRect).toBeVisible();
-
-	await previewRect.evaluate((node) => {
+	const rect = page.locator('[data-svgplus-node-id="rect-1"]');
+	await rect.evaluate((node) => {
 		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 	});
 
-	const inspector = page.getByRole('region', { name: 'Selection and output' });
-	await expect(inspector.getByText('Polygon 1')).toBeVisible();
-	await expect(inspector.getByText('segments: 3')).toBeVisible();
-	await expect(page.locator('.svgplus-overlay [data-overlay-kind="point-label"]')).toHaveCount(3);
-	await expect(page.locator('.svgplus-overlay [data-overlay-kind="edge-label"]')).toHaveCount(3);
+	await page.getByRole('button', { name: 'Rotate' }).click();
+	await page.getByRole('spinbutton', { name: 'Rotate' }).fill('90');
+
+	const source = page.getByLabel('SVG source');
+	const output = page.getByLabel('Generated SVG output');
+
+	await expect(source).toHaveValue(/<rect/);
+	await expect(output).toHaveValue(/<polygon/);
+	await expect(output).not.toHaveValue(/data-svgplus-node-id/);
+	await expect(page.getByRole('button', { name: 'Promote output to source' })).toBeEnabled();
 });
 
-test('imports a path and keeps the preview overlay disabled', async ({ page }) => {
+test('promotes generated output into source explicitly', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'line.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from('<svg viewBox="0 0 120 80"><line x1="10" y1="10" x2="40" y2="10" /></svg>')
+	});
+
+	const line = page.locator('[data-svgplus-node-id="line-1"]');
+	await line.evaluate((node) => {
+		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	});
+
+	await page.getByRole('button', { name: 'Translate' }).click();
+	await page.getByRole('spinbutton', { name: 'Translate X' }).fill('12');
+
+	await page.getByRole('button', { name: 'Promote output to source' }).click();
+
+	await expect(page.getByLabel('SVG source')).toHaveValue(/x1="22"/);
+	await expect(page.getByLabel('SVG source')).not.toHaveValue(/data-svgplus-node-id/);
+	await expect(
+		page.getByLabel('Application status').getByText('Promoted', { exact: true })
+	).toBeVisible();
+});
+
+test('blocks path baking with an explicit warning', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 
@@ -49,15 +78,15 @@ test('imports a path and keeps the preview overlay disabled', async ({ page }) =
 	});
 
 	const previewPath = page.locator('[data-svgplus-node-id="path-1"]');
-	await expect(previewPath).toBeVisible();
-
 	await previewPath.evaluate((node) => {
 		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 	});
 
-	const inspector = page.getByRole('region', { name: 'Selection and output' });
-	await expect(inspector.getByText('Path 1')).toBeVisible();
-	await expect(inspector.getByText('overlay: inspect-only')).toBeVisible();
-	await expect(inspector.getByText('Path inspection is read-only in phase one.')).toBeVisible();
-	await expect(page.locator('.svgplus-overlay')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rotate' }).click();
+	await page.getByRole('spinbutton', { name: 'Rotate' }).fill('20');
+
+	await expect(
+		page.getByText('Path nodes remain inspect-only in phase one, so transform baking is disabled.')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Promote output to source' })).toBeDisabled();
 });

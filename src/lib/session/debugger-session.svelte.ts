@@ -30,6 +30,14 @@ function createShellWarnings(): SessionWarning[] {
 	];
 }
 
+function refreshWarnings() {
+	session.warnings = [
+		...createShellWarnings(),
+		...session.importWarnings,
+		...session.runtimeWarnings
+	];
+}
+
 export const session = $state({
 	rawSource: '',
 	sanitizedSource: '',
@@ -38,6 +46,8 @@ export const session = $state({
 	selection: null as InspectableNode | null,
 	lastImportMethod: 'idle' as ImportMethod,
 	importedFileName: null as string | null,
+	importWarnings: [] as SessionWarning[],
+	runtimeWarnings: [] as SessionWarning[],
 	transformDraft: {
 		mode: 'idle',
 		translateX: 0,
@@ -57,13 +67,15 @@ export function resetSessionShell() {
 	session.selection = null;
 	session.lastImportMethod = 'idle';
 	session.importedFileName = null;
+	session.importWarnings = [];
+	session.runtimeWarnings = [];
 	session.transformDraft.mode = 'idle';
 	session.transformDraft.translateX = 0;
 	session.transformDraft.translateY = 0;
 	session.transformDraft.rotate = 0;
 	session.transformDraft.scaleX = 1;
 	session.transformDraft.scaleY = 1;
-	session.warnings = createShellWarnings();
+	refreshWarnings();
 }
 
 export function applyImportedSvg(payload: {
@@ -80,16 +92,52 @@ export function applyImportedSvg(payload: {
 	session.workingDocument = null;
 	session.generatedOutput = '';
 	session.selection = null;
-	session.warnings = [...createShellWarnings(), ...payload.warnings];
+	session.importWarnings = payload.warnings;
+	session.runtimeWarnings = [];
+	refreshWarnings();
 }
 
 export function appendWarning(entry: SessionWarning) {
-	session.warnings = [...session.warnings, entry];
+	session.runtimeWarnings = [...session.runtimeWarnings, entry];
+	refreshWarnings();
 }
 
 export function applyWorkingDocument(document: WorkingDocument | null) {
 	session.workingDocument = document;
 	session.selection = null;
+}
+
+export function setGeneratedOutput(output: string) {
+	session.generatedOutput = output;
+}
+
+export function setRuntimeWarnings(entries: SessionWarning[]) {
+	session.runtimeWarnings = entries;
+	refreshWarnings();
+}
+
+export function setTransformMode(mode: TransformDraft['mode']) {
+	session.transformDraft.mode = mode;
+}
+
+export function updateTransformDraft(
+	key: Exclude<keyof TransformDraft, 'mode'>,
+	value: number,
+	mode?: TransformDraft['mode']
+) {
+	session.transformDraft[key] = value;
+	if (mode) {
+		session.transformDraft.mode = mode;
+	}
+}
+
+export function resetTransformDraft() {
+	session.transformDraft.mode = 'idle';
+	session.transformDraft.translateX = 0;
+	session.transformDraft.translateY = 0;
+	session.transformDraft.rotate = 0;
+	session.transformDraft.scaleX = 1;
+	session.transformDraft.scaleY = 1;
 }
 
 export function selectWorkingNode(nodeId: string | null) {
