@@ -85,8 +85,11 @@ test('blocks path baking with an explicit warning', async ({ page }) => {
 	await page.getByRole('button', { name: 'Rotate' }).click();
 	await page.getByRole('spinbutton', { name: 'Rotate' }).fill('20');
 
+	const transformPanel = page.getByRole('region', { name: 'Transform draft' });
 	await expect(
-		page.getByText('Path nodes remain inspect-only in phase one, so transform baking is disabled.')
+		transformPanel.getByText(
+			'Path nodes remain inspect-only in phase one, so transform baking is disabled.'
+		)
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Promote output to source' })).toBeDisabled();
 });
@@ -159,6 +162,11 @@ test('shows authored versus transformed metrics in the comparison panel', async 
 	const comparison = page.getByRole('region', { name: 'Coordinate comparison' });
 	await expect(comparison.getByRole('heading', { name: 'Authored' })).toBeVisible();
 	await expect(comparison.getByRole('heading', { name: 'Current preview' })).toBeVisible();
+	await expect(comparison.getByRole('heading', { name: 'Delta' })).toBeVisible();
 	await expect(comparison.getByText(/^x: 12$/)).toBeVisible();
 	await expect(comparison.getByText(/^x: 24$/)).toBeVisible();
+	await expect(comparison.getByText(/^x: \+12$/)).toBeVisible();
+	const transformPanel = page.getByRole('region', { name: 'Transform draft' });
+	await expect(transformPanel.locator('.readiness-panel strong')).toHaveText('Bake ready');
+	await expect(transformPanel.locator('.stack-list')).toContainText('+12 x, 0 y');
 });

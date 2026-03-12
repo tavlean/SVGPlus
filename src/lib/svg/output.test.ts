@@ -73,3 +73,30 @@ test('materializeOutput blocks path baking with an explicit warning', () => {
 		}
 	]);
 });
+
+test('materializeOutput blocks baking when a selected node already has transforms', () => {
+	const result = materializeOutput({
+		annotatedSource:
+			'<svg viewBox="0 0 120 80"><rect x="10" y="12" width="20" height="10" transform="rotate(20)" data-svgplus-node-id="rect-1" /></svg>',
+		selectedId: 'rect-1',
+		draft: {
+			mode: 'translate',
+			translateX: 5,
+			translateY: 0,
+			rotate: 0,
+			scaleX: 1,
+			scaleY: 1
+		},
+		domWindow
+	});
+
+	expect(result.canPromote).toBe(false);
+	expect(result.warnings).toEqual([
+		{
+			code: 'OUTPUT_UNSUPPORTED_EXISTING_TRANSFORM',
+			level: 'warning',
+			message:
+				'Baking onto nodes that already carry a transform attribute is disabled in phase one.'
+		}
+	]);
+});

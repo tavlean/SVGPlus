@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import {
+		compareNodeMetrics,
+		summarizeBakeReadiness,
+		summarizeTransformStack
+	} from '$lib/svg/compare';
+	import {
 		appendWarning,
 		applyImportedSvg,
 		applyWorkingDocument,
@@ -83,6 +88,19 @@
 
 		return inspectSelectedNodeFromMarkup(previewMarkup, session.selection.id, window);
 	});
+	let metricComparisons = $derived(
+		session.selection && transformedSelection
+			? compareNodeMetrics(session.selection.metrics, transformedSelection.metrics)
+			: []
+	);
+	let transformStack = $derived(summarizeTransformStack(session.transformDraft));
+	let bakeReadiness = $derived(
+		summarizeBakeReadiness({
+			transformDirty,
+			selectedLabel: session.selection?.label ?? null,
+			warnings: materialized.warnings
+		})
+	);
 	let canPromoteOutput = $derived(
 		session.generatedOutput.length > 0 && (!transformDirty || materialized.canPromote)
 	);
@@ -624,6 +642,23 @@
 										{/each}
 									</ul>
 								</div>
+								<div>
+									<h5>Delta</h5>
+									<ul class="compact-list">
+										{#each metricComparisons as metric (metric.label)}
+											<li>
+												{metric.label}:
+												{#if metric.delta !== null}
+													{metric.delta}
+												{:else if metric.changed}
+													changed
+												{:else}
+													unchanged
+												{/if}
+											</li>
+										{/each}
+									</ul>
+								</div>
 							</div>
 						</div>
 					{/if}
@@ -677,12 +712,30 @@
 			<section class="info-card stack-gap" aria-labelledby="transform-title">
 				<div class="card-header">
 					<h3 id="transform-title">Transform draft</h3>
-					<span class="subtle-chip">{canPromoteOutput ? 'Bake ready' : 'Review warnings'}</span>
+					<span class="subtle-chip">{bakeReadiness.label}</span>
 				</div>
 				<p class="inspector-note">
 					Adjust the selected shape in SVG space. The preview updates immediately, while Output
 					remains a separate baked result until promotion.
 				</p>
+				<div class="readiness-panel" data-state={bakeReadiness.status}>
+					<strong>{bakeReadiness.label}</strong>
+					<p>{bakeReadiness.detail}</p>
+				</div>
+				<div class="inspector-block stack-panel">
+					<h4>Transform stack</h4>
+					<ul class="stack-list">
+						{#each transformStack as operation (operation.label)}
+							<li>
+								<div>
+									<strong>{operation.label}</strong>
+									<span>{operation.value}</span>
+								</div>
+								<p>{operation.detail}</p>
+							</li>
+						{/each}
+					</ul>
+				</div>
 
 				<div class="mode-row" role="tablist" aria-label="Transform mode">
 					<button

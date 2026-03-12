@@ -576,7 +576,7 @@ textarea {
 
 .comparison-grid {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 12px;
 	margin-top: 12px;
 }
@@ -594,6 +594,76 @@ textarea {
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
 	color: var(--text-soft);
+}
+
+.readiness-panel {
+	margin-top: 14px;
+	padding: 12px 14px;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--border);
+	background: var(--panel-subtle);
+	display: grid;
+	gap: 6px;
+}
+
+.readiness-panel strong {
+	font-size: 0.76rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.readiness-panel[data-state='ready'] {
+	border-color: rgba(22, 98, 196, 0.24);
+	background: rgba(22, 98, 196, 0.08);
+}
+
+.readiness-panel[data-state='blocked'] {
+	border-color: rgba(162, 75, 29, 0.24);
+	background: rgba(162, 75, 29, 0.08);
+}
+
+.stack-panel {
+	margin-top: 14px;
+}
+
+.stack-list {
+	margin: 10px 0 0;
+	padding-left: 0;
+	list-style: none;
+	display: grid;
+	gap: 10px;
+}
+
+.stack-list li {
+	padding: 12px 14px;
+	border-radius: var(--radius-sm);
+	background: var(--panel-subtle);
+	border: 1px solid var(--border);
+	display: grid;
+	gap: 6px;
+}
+
+.stack-list li > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	align-items: baseline;
+}
+
+.stack-list strong {
+	font-size: 0.82rem;
+}
+
+.stack-list span {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+.stack-list p {
+	color: var(--text-muted);
+	font-size: 0.88rem;
+	line-height: 1.45;
 }
 
 :global(button:focus-visible),
