@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the phase-three cleanup shell', async ({ page }) => {
+test('renders the phase-four editing shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
@@ -9,6 +9,37 @@ test('renders the phase-three cleanup shell', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Selection and output' })).toBeVisible();
+});
+
+test('moves a selected rect with builder controls', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'drag.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><rect width="40" height="24" x="12" y="10" fill="tomato" /></svg>'
+		)
+	});
+
+	const rect = page.locator('[data-svgplus-node-id="rect-1"]');
+	await rect.evaluate((node) => {
+		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	});
+	await expect(
+		page.getByLabel('Application status').getByText('Rect 1', { exact: true })
+	).toBeVisible();
+
+	await page.getByRole('spinbutton', { name: 'Nudge step' }).fill('12');
+	await page.getByRole('button', { name: 'Nudge right' }).click();
+	await page.getByRole('spinbutton', { name: 'Nudge step' }).fill('8');
+	await page.getByRole('button', { name: 'Nudge down' }).click();
+
+	await expect(page.getByLabel('Generated SVG output')).toHaveValue(/x="24"/);
+	await expect(page.getByLabel('Generated SVG output')).toHaveValue(/y="18"/);
+	await expect(page.getByLabel('SVG source')).toHaveValue(/x="12"/);
+	await expect(page.getByLabel('SVG source')).toHaveValue(/y="10"/);
 });
 
 test('normalizes output through the cleanup pass', async ({ page }) => {

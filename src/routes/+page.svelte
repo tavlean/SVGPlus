@@ -6,6 +6,7 @@
 		summarizeTransformStack
 	} from '$lib/svg/compare';
 	import { cleanupSvgMarkup } from '$lib/svg/cleanup';
+	import { translateSelectedNodeMarkup } from '$lib/svg/edit';
 	import {
 		appendWarning,
 		applyImportedSvg,
@@ -32,20 +33,23 @@
 	};
 
 	const milestoneHighlights = [
-		'Output can now run through an explicit cleanup pass before review or promotion.',
-		'Normalization reports which wrappers, numeric values, and geometry strings were simplified.',
-		'Cleanup remains opt-in, so the raw import-versus-output split still stays explicit.'
+		'Selected simple shapes can now be repositioned with builder-style edit controls.',
+		'Direct editing mutates the working SVG model while Source remains as imported text.',
+		'Builder-style interaction now sits on top of the debugger workflow instead of replacing it.'
 	];
 
-	const upcomingSlices = ['Phase four direct-editing handles and builder-style interactions'];
+	const upcomingSlices = [
+		'Phase five persistence, file workflow hardening, and desktop-oriented polish'
+	];
 
 	const previewNotes = [
-		'Phase three keeps the same preview semantics while cleanup focuses on serialized Output.',
+		'Phase four turns the preview workflow into an editor for supported shape translation.',
 		'The preview remains the canonical visual state while Output stays separately promotable.',
-		'Normalization targets deterministic markup, not visual restyling or semantic rewrites.'
+		'Path nodes stay inspect-only and cannot be dragged directly.'
 	];
 
 	let isDropActive = $state(false);
+	let nudgeStep = $state(4);
 	let warningCount = $derived(session.warnings.length);
 	let sourceLength = $derived(session.rawSource.length);
 	let outputLength = $derived(session.generatedOutput.length);
@@ -121,7 +125,8 @@
 		svgPreviewAttachment({
 			markup: previewMarkup,
 			selectedId: session.selection?.id ?? null,
-			onSelect: (nodeId) => handleSelection(nodeId)
+			onSelect: (nodeId) => handleSelection(nodeId),
+			onTranslateSelection: (deltaX, deltaY) => handlePreviewTranslate(deltaX, deltaY)
 		})
 	);
 
@@ -148,6 +153,38 @@
 
 	function handleSelectNodeButton(nodeId: string) {
 		handleSelection(nodeId);
+	}
+
+	function handlePreviewTranslate(deltaX: number, deltaY: number) {
+		if (!browser || !session.selection?.id || !session.workingDocument) {
+			return;
+		}
+
+		const selectedId = session.selection.id;
+		const nextMarkup = translateSelectedNodeMarkup({
+			annotatedSource: session.workingDocument.annotatedSvgSource,
+			selectedId,
+			deltaX,
+			deltaY,
+			domWindow: window
+		});
+
+		if (!nextMarkup) {
+			return;
+		}
+
+		const nextDocument = inspectSvgDocument(nextMarkup, window);
+		if (!nextDocument) {
+			return;
+		}
+
+		applyWorkingDocument(nextDocument);
+		selectWorkingNode(selectedId);
+		syncMaterializedState();
+	}
+
+	function handleNudgeSelection(deltaX: number, deltaY: number) {
+		handlePreviewTranslate(deltaX, deltaY);
 	}
 
 	function handleTransformNumberInput(
@@ -418,11 +455,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 3 / Complete</p>
+			<p class="eyebrow">Phase 4 / Slice 1</p>
 			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
-				Phase three adds cleanup passes for deterministic Output, making it easier to review,
-				promote, and diff normalized SVG without mutating imported Source implicitly.
+				Phase four starts turning the debugger into an editor with builder-style move controls for
+				supported shapes while the source-versus-output split stays intact.
 			</p>
 		</div>
 
@@ -819,6 +856,51 @@
 
 				<div class="button-row compact-actions">
 					<button type="button" onclick={handleResetDraft}>Reset draft</button>
+				</div>
+			</section>
+
+			<section class="info-card stack-gap" aria-labelledby="edit-title">
+				<div class="card-header">
+					<h3 id="edit-title">Edit controls</h3>
+					<span class="subtle-chip">{session.selection?.kind === 'path' ? 'Inspect only' : 'Working model'}</span>
+				</div>
+				<p class="inspector-note">
+					Use nudges to reposition the selected simple shape in SVG space without mutating the
+					imported Source text.
+				</p>
+				<label class="field">
+					<span>Nudge step</span>
+					<input type="number" min="1" step="1" bind:value={nudgeStep} />
+				</label>
+				<div class="button-row compact-actions">
+					<button
+						type="button"
+						disabled={!session.selection || session.selection.kind === 'path'}
+						onclick={() => handleNudgeSelection(0, -nudgeStep)}
+					>
+						Nudge up
+					</button>
+					<button
+						type="button"
+						disabled={!session.selection || session.selection.kind === 'path'}
+						onclick={() => handleNudgeSelection(-nudgeStep, 0)}
+					>
+						Nudge left
+					</button>
+					<button
+						type="button"
+						disabled={!session.selection || session.selection.kind === 'path'}
+						onclick={() => handleNudgeSelection(nudgeStep, 0)}
+					>
+						Nudge right
+					</button>
+					<button
+						type="button"
+						disabled={!session.selection || session.selection.kind === 'path'}
+						onclick={() => handleNudgeSelection(0, nudgeStep)}
+					>
+						Nudge down
+					</button>
 				</div>
 			</section>
 
