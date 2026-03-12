@@ -1,16 +1,9 @@
-import type { ImportMethod, SessionWarning } from '$lib/svg/types';
-
-export interface WorkingDocumentSummary {
-	nodeCount: number;
-	shapeCount: number;
-	supportedShapeCount: number;
-}
-
-export interface SelectionSummary {
-	id: string;
-	kind: string;
-	label: string;
-}
+import type {
+	ImportMethod,
+	InspectableNode,
+	SessionWarning,
+	WorkingDocument
+} from '$lib/svg/types';
 
 export interface TransformDraft {
 	mode: 'idle' | 'translate' | 'rotate' | 'scale';
@@ -40,9 +33,9 @@ function createShellWarnings(): SessionWarning[] {
 export const session = $state({
 	rawSource: '',
 	sanitizedSource: '',
-	workingDocument: null as WorkingDocumentSummary | null,
+	workingDocument: null as WorkingDocument | null,
 	generatedOutput: '',
-	selection: null as SelectionSummary | null,
+	selection: null as InspectableNode | null,
 	lastImportMethod: 'idle' as ImportMethod,
 	importedFileName: null as string | null,
 	transformDraft: {
@@ -84,9 +77,27 @@ export function applyImportedSvg(payload: {
 	session.sanitizedSource = payload.sanitizedSource;
 	session.lastImportMethod = payload.method;
 	session.importedFileName = payload.fileName ?? null;
+	session.workingDocument = null;
+	session.generatedOutput = '';
+	session.selection = null;
 	session.warnings = [...createShellWarnings(), ...payload.warnings];
 }
 
 export function appendWarning(entry: SessionWarning) {
 	session.warnings = [...session.warnings, entry];
+}
+
+export function applyWorkingDocument(document: WorkingDocument | null) {
+	session.workingDocument = document;
+	session.selection = null;
+}
+
+export function selectWorkingNode(nodeId: string | null) {
+	if (!nodeId || !session.workingDocument) {
+		session.selection = null;
+		return;
+	}
+
+	const selectedNode = session.workingDocument.nodes.find((node) => node.id === nodeId);
+	session.selection = selectedNode ?? null;
 }

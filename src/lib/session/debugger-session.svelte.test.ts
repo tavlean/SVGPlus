@@ -15,12 +15,24 @@ test('resetSessionShell restores the milestone-one session baseline', () => {
 	session.workingDocument = {
 		nodeCount: 1,
 		shapeCount: 1,
-		supportedShapeCount: 1
+		supportedShapeCount: 1,
+		annotatedSvgSource: '<svg><rect data-svgplus-node-id="rect-1"></rect></svg>',
+		nodes: [
+			{
+				id: 'rect-1',
+				kind: 'rect',
+				label: 'Rect 1',
+				attributes: [{ name: 'width', value: '10' }],
+				metrics: [{ label: 'width', value: '10' }]
+			}
+		]
 	};
 	session.selection = {
 		id: 'shape-1',
 		kind: 'rect',
-		label: 'Rect 1'
+		label: 'Rect 1',
+		attributes: [{ name: 'width', value: '10' }],
+		metrics: [{ label: 'width', value: '10' }]
 	};
 	session.transformDraft.mode = 'rotate';
 	session.transformDraft.translateX = 12;

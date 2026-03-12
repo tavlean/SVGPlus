@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { appendWarning, applyImportedSvg, session } from '$lib/session/debugger-session.svelte';
+	import {
+		appendWarning,
+		applyImportedSvg,
+		applyWorkingDocument,
+		selectWorkingNode,
+		session
+	} from '$lib/session/debugger-session.svelte';
+	import { inspectSvgDocument } from '$lib/svg/inspect';
+	import { svgPreviewAttachment } from '$lib/svg/preview';
 	import { sanitizeSvgSource } from '$lib/svg/sanitize';
 	import type { ImportMethod } from '$lib/svg/types';
 
@@ -9,18 +17,15 @@
 	};
 
 	const milestoneHighlights = [
-		'Paste, drop, and file input now feed the same sanitization pipeline.',
-		'Preview renders sanitized SVG markup instead of the raw source.',
-		'Warnings explain when risky content was removed or import failed.'
+		'Sanitized SVG is parsed into an inspectable working document.',
+		'Supported shapes are selectable directly from the preview.',
+		'Inspector metadata now reflects the active node instead of placeholder text.'
 	];
 
-	const upcomingSlices = [
-		'Preview parsing and inspector selection loop',
-		'Geometry overlays, transform controls, and canonical output'
-	];
+	const upcomingSlices = ['Geometry overlays, transform controls, and canonical output'];
 
 	const previewNotes = [
-		'Preview always renders the sanitized SVG, never the raw imported text.',
+		'Preview is now DOM-backed again so supported nodes can be selected.',
 		'World-space overlays for simple shapes arrive in milestone 4.',
 		'Path nodes stay inspect-only throughout phase one.'
 	];
@@ -29,12 +34,8 @@
 	let warningCount = $derived(session.warnings.length);
 	let sourceLength = $derived(session.rawSource.length);
 	let outputLength = $derived(session.generatedOutput.length);
-	let previewReady = $derived(session.sanitizedSource.length > 0);
-	let previewImageSource = $derived(
-		previewReady
-			? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(session.sanitizedSource)}`
-			: ''
-	);
+	let previewReady = $derived(session.workingDocument !== null);
+	let previewMarkup = $derived(session.workingDocument?.annotatedSvgSource ?? '');
 	let importLabel = $derived(
 		session.lastImportMethod === 'idle'
 			? 'Waiting'
@@ -46,8 +47,15 @@
 	] satisfies PaneMetric[]);
 	let outputMetrics = $derived([
 		{ label: 'Output chars', value: outputLength.toLocaleString() },
-		{ label: 'Preview', value: previewReady ? 'Ready' : 'Empty' }
+		{ label: 'Preview', value: previewReady ? 'Interactive' : 'Empty' }
 	] satisfies PaneMetric[]);
+	let previewAttachment = $derived(
+		svgPreviewAttachment({
+			markup: previewMarkup,
+			selectedId: session.selection?.id ?? null,
+			onSelect: (nodeId) => selectWorkingNode(nodeId)
+		})
+	);
 
 	function looksLikeSvg(input: string): boolean {
 		return /<svg[\s>]/i.test(input);
@@ -60,6 +68,7 @@
 			fileName: fileName ?? null,
 			...result
 		});
+		applyWorkingDocument(inspectSvgDocument(result.sanitizedSource, window));
 	}
 
 	function noteActionFailure(code: string, message: string) {
@@ -190,11 +199,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 1 / Milestone 2</p>
-			<h1>SVGPlus import and sanitization</h1>
+			<p class="eyebrow">Phase 1 / Milestone 3</p>
+			<h1>SVGPlus preview selection and inspection</h1>
 			<p class="lede">
-				Untrusted SVG now flows through paste, drop, and file import into a DOMPurify-backed safe
-				preview while preserving the original source text unchanged.
+				Sanitized SVG is now parsed into a lightweight working model so supported shapes can be
+				selected directly from the preview and inspected in the right-hand pane.
 			</p>
 		</div>
 
@@ -208,8 +217,8 @@
 				<strong>{importLabel}</strong>
 			</div>
 			<div>
-				<span>Safety</span>
-				<strong>DOMPurify</strong>
+				<span>Selection</span>
+				<strong>{session.selection?.label ?? 'None'}</strong>
 			</div>
 		</div>
 	</header>
@@ -237,7 +246,7 @@
 					<h3>Import entry points</h3>
 					<p>
 						Paste anywhere in the app, drop an SVG file or markup into the target, or pick a local
-						file. Every path runs through the same sanitization pipeline.
+						file. Every path runs through the same sanitization and parse pipeline.
 					</p>
 				</div>
 				<div class="button-row">
@@ -269,8 +278,7 @@
 			<label class="editor-block">
 				<span>Imported source</span>
 				<p class="editor-note">
-					Source remains as imported text. Preview always uses the sanitized version shown in the
-					center pane.
+					Source remains as imported text. Preview uses the sanitized and annotated working model.
 				</p>
 				<textarea rows="18" spellcheck="false" aria-label="SVG source" readonly
 					>{session.rawSource}</textarea
@@ -293,22 +301,24 @@
 					<p class="pane-kicker">Canvas</p>
 					<h2 id="preview-pane-title">Preview</h2>
 				</div>
-				<span class="pane-badge">Sanitized render target</span>
+				<span class="pane-badge">Selectable SVG surface</span>
 			</div>
 
 			<div class="preview-surface">
 				<div class="preview-grid">
 					{#if previewReady}
-						<div class="preview-art">
-							<img class="preview-image" src={previewImageSource} alt="Sanitized SVG preview" />
-						</div>
+						<div
+							class="preview-art"
+							aria-label="Interactive SVG preview"
+							{@attach previewAttachment}
+						></div>
 					{:else}
 						<div class="preview-empty">
 							<p class="preview-label">Awaiting SVG input</p>
 							<h3>Sanitized preview will mount here</h3>
 							<p>
-								The central canvas only renders SVG after sanitization succeeds. Invalid imports
-								leave source intact but keep the preview disabled.
+								The central canvas only renders SVG after sanitization and parsing succeed. Invalid
+								imports leave source intact but keep the preview disabled.
 							</p>
 						</div>
 					{/if}
@@ -360,13 +370,16 @@
 					{#if session.selection}
 						{session.selection.label}
 					{:else}
-						No node selected yet. The preview-to-inspector loop arrives in milestone 3.
+						Click a supported shape in the preview to inspect its authored attributes and quick
+						metrics.
 					{/if}
 				</p>
 				<dl class="detail-grid">
 					<div>
 						<dt>Working document</dt>
-						<dd>{session.workingDocument ? 'Parsed' : 'Idle'}</dd>
+						<dd>
+							{session.workingDocument ? `${session.workingDocument.shapeCount} shapes` : 'Idle'}
+						</dd>
 					</div>
 					<div>
 						<dt>Last import</dt>
@@ -381,6 +394,25 @@
 						<dd>{warningCount}</dd>
 					</div>
 				</dl>
+				{#if session.selection}
+					<div class="inspector-block">
+						<h4>Metrics</h4>
+						<ul class="compact-list">
+							{#each session.selection.metrics as metric (metric.label)}
+								<li>{metric.label}: {metric.value}</li>
+							{/each}
+						</ul>
+					</div>
+
+					<div class="inspector-block">
+						<h4>Attributes</h4>
+						<ul class="compact-list">
+							{#each session.selection.attributes as attribute (attribute.name)}
+								<li>{attribute.name}="{attribute.value}"</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 			</section>
 
 			<section class="info-card stack-gap" aria-labelledby="warning-title">

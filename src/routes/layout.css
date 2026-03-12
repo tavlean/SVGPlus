@@ -343,13 +343,39 @@ textarea {
 	overflow: auto;
 }
 
-.preview-image {
+.preview-art :global(svg) {
 	display: block;
+	width: min(100%, 560px);
+	height: auto;
 	max-width: 100%;
 	max-height: 100%;
-	width: min(100%, 520px);
-	height: auto;
+	overflow: visible;
 	filter: drop-shadow(0 16px 20px rgba(18, 32, 51, 0.08));
+}
+
+.preview-art :global([data-svgplus-node-id]) {
+	cursor: pointer;
+	vector-effect: non-scaling-stroke;
+	transition: filter 120ms ease;
+}
+
+.preview-art :global([data-svgplus-node-id]:hover) {
+	filter: brightness(1.04);
+}
+
+.preview-art :global([data-svgplus-node-id][data-svgplus-selected='true']) {
+	filter: brightness(1.06);
+}
+
+.preview-art
+	:global([data-svgplus-node-id][data-svgplus-selected='true'][fill]:not([fill='none'])) {
+	stroke: #1662c4;
+	stroke-width: 2.5px;
+}
+
+.preview-art :global([data-svgplus-node-id][data-svgplus-selected='true'][fill='none']) {
+	stroke: #1662c4;
+	stroke-width: 3px;
 }
 
 .preview-empty {
@@ -397,6 +423,21 @@ textarea {
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
 	color: var(--warning);
+}
+
+.inspector-block {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--border);
+}
+
+.inspector-block h4 {
+	margin: 0;
+	font-size: 0.84rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-soft);
 }
 
 .detail-grid {
@@ -473,6 +514,10 @@ textarea {
 
 	.preview-grid {
 		min-height: 320px;
+	}
+
+	.preview-art :global(svg) {
+		width: 100%;
 	}
 
 	.metric-row,
