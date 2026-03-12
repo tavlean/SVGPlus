@@ -12,6 +12,7 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 | 4         | `code/svgplus-phase1-m4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m4` | `8497f68` |
 | 5         | `code/svgplus-phase1-m5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m5` | `bcd5fe2` |
 | 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `7b0e17d` |
+| Complete  | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `a1a9c37` |
 
 ## Current phase-two checkpoints
 
@@ -33,7 +34,14 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 | Slice    | Branch                | Worktree                                          | Commit    |
 | -------- | --------------------- | ------------------------------------------------- | --------- |
 | 1        | `code/svgplus-phase4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase4` | `6c05dc6` |
-| Complete | `code/svgplus-phase4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase4` | in flight |
+| Complete | `code/svgplus-phase4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase4` | `e51c512` |
+
+## Current phase-five checkpoints
+
+| Slice    | Branch                | Worktree                                          | Commit         |
+| -------- | --------------------- | ------------------------------------------------- | -------------- |
+| 1        | `code/svgplus-phase5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase5` | `d1ba1f0`      |
+| Complete | `code/svgplus-phase5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase5` | current `HEAD` |
 
 ## Running a checkpoint
 
@@ -52,7 +60,7 @@ If you want the verification pass instead of interactive review:
 npm run check
 npm run lint
 npm run test:unit
-npm run test:e2e
+CI=1 npm run test:e2e
 ```
 
 ## What to review where
@@ -66,13 +74,20 @@ npm run test:e2e
 - `code/svgplus-phase2`: coordinate comparison, transform stack visibility, and bake-readiness debugging.
 - `code/svgplus-phase3`: deterministic cleanup pass and output normalization report.
 - `code/svgplus-phase4`: builder-style move controls for supported shapes.
+- `code/svgplus-phase5`: session restore, direct save/export workflow, and the final review guide.
 
-## Next branch progression
+## How to access phases
 
-The stabilized phase-one checkpoint is the handoff base for the next implementation branch, which should start on a separate worktree following the same pattern:
+1. `cd` into the worktree for the phase you want to inspect.
+2. Run `npm install` once in that worktree if `node_modules` is missing.
+3. Start the app with `npm run dev -- --host 127.0.0.1 --port 4173`.
+4. Open [http://127.0.0.1:4173](http://127.0.0.1:4173).
+5. Stop that server before opening another phase on the same port.
 
-- final phase-one branch/worktree remains reviewable
-- `code/svgplus-phase2` starts richer transform and coordinate debugging
-- `code/svgplus-phase3` adds cleanup and canonicalization helpers
-- `code/svgplus-phase4` adds editor-style working-model controls
-- later phases continue the same milestone-branch pattern
+If you want the latest finished branch rather than individual milestone slices, use these worktrees:
+
+- `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` for the finalized phase-one debugger MVP.
+- `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` for authored-vs-preview debugging.
+- `/Users/tav/.codex/worktrees/be67/SVGPlus-phase3` for cleanup and canonical output.
+- `/Users/tav/.codex/worktrees/be67/SVGPlus-phase4` for builder-style simple-shape editing.
+- `/Users/tav/.codex/worktrees/be67/SVGPlus-phase5` for persistence, export, and the final review map.
