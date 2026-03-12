@@ -11,7 +11,7 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 | 3         | `code/svgplus-phase1-m3` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m3` | `993621d`   |
 | 4         | `code/svgplus-phase1-m4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m4` | `8497f68`   |
 | 5         | `code/svgplus-phase1-m5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m5` | `bcd5fe2`   |
-| 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | in progress |
+| 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `7b0e17d`   |
 
 ## Running a checkpoint
 
@@ -44,7 +44,7 @@ npm run test:e2e
 
 ## Next branch progression
 
-When phase one is finalized, the next implementation branch will start from the stabilized phase-one checkpoint on a separate worktree, following the same pattern:
+The stabilized phase-one checkpoint is the handoff base for the next implementation branch, which should start on a separate worktree following the same pattern:
 
 - final phase-one branch/worktree remains reviewable
 - `code/svgplus-phase2` starts richer transform and coordinate debugging
