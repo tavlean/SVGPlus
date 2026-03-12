@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the milestone-six stabilization shell', async ({ page }) => {
+test('renders the phase-two coordinate comparison shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
-		page.getByRole('heading', { level: 1, name: 'SVGPlus phase-one stabilization' })
+		page.getByRole('heading', { level: 1, name: 'SVGPlus coordinate comparison' })
 	).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
@@ -135,4 +135,30 @@ test('imports malicious svg safely and reports sanitization', async ({ page }) =
 	await expect(page.getByText('Removed risky elements from the preview: script.')).toBeVisible();
 	await expect(page.getByLabel('SVG source')).toHaveValue(/<script>alert\(1\)<\/script>/);
 	await expect(page.getByLabel('Generated SVG output')).not.toHaveValue(/script/i);
+});
+
+test('shows authored versus transformed metrics in the comparison panel', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'compare.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><rect width="40" height="24" x="12" y="10" fill="tomato" /></svg>'
+		)
+	});
+
+	const rect = page.locator('[data-svgplus-node-id="rect-1"]');
+	await rect.evaluate((node) => {
+		node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	});
+
+	await page.getByRole('spinbutton', { name: 'Translate X' }).fill('12');
+
+	const comparison = page.getByRole('region', { name: 'Coordinate comparison' });
+	await expect(comparison.getByRole('heading', { name: 'Authored' })).toBeVisible();
+	await expect(comparison.getByRole('heading', { name: 'Current preview' })).toBeVisible();
+	await expect(comparison.getByText(/^x: 12$/)).toBeVisible();
+	await expect(comparison.getByText(/^x: 24$/)).toBeVisible();
 });

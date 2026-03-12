@@ -134,6 +134,21 @@ function getNodeMetrics(kind: InspectableShapeKind, element: Element) {
 	}
 }
 
+function createInspectableNode(
+	element: Element,
+	id: string,
+	kind: InspectableShapeKind,
+	index: number
+): InspectableNode {
+	return {
+		id,
+		kind,
+		label: `${LABELS[kind]} ${index + 1}`,
+		attributes: getElementAttributes(element),
+		metrics: getNodeMetrics(kind, element)
+	};
+}
+
 export function inspectSvgDocument(
 	sanitizedSource: string,
 	domWindow: InspectWindow
@@ -161,13 +176,7 @@ export function inspectSvgDocument(
 		elements.forEach((element, index) => {
 			const id = `${kind}-${nodes.length + 1}`;
 			element.setAttribute('data-svgplus-node-id', id);
-			nodes.push({
-				id,
-				kind,
-				label: `${LABELS[kind]} ${index + 1}`,
-				attributes: getElementAttributes(element),
-				metrics: getNodeMetrics(kind, element)
-			});
+			nodes.push(createInspectableNode(element, id, kind, index));
 		});
 	});
 
@@ -178,4 +187,39 @@ export function inspectSvgDocument(
 		annotatedSvgSource: serializer.serializeToString(svgRoot),
 		nodes
 	};
+}
+
+export function inspectSelectedNodeFromMarkup(
+	markup: string,
+	selectedId: string,
+	domWindow: InspectWindow
+): InspectableNode | null {
+	const svgRoot = cloneSvgRoot(markup, domWindow);
+	if (!svgRoot) {
+		return null;
+	}
+
+	const selectedElement = svgRoot.querySelector(`[data-svgplus-node-id="${selectedId}"]`);
+	if (!(selectedElement instanceof domWindow.Element)) {
+		return null;
+	}
+
+	const kind = selectedElement.localName as InspectableShapeKind;
+	if (!SUPPORTED_SHAPES.includes(kind)) {
+		return null;
+	}
+
+	return createInspectableNode(selectedElement, selectedId, kind, 0);
+}
+
+function cloneSvgRoot(markup: string, domWindow: InspectWindow) {
+	const parser = new domWindow.DOMParser();
+	const parsed = parser.parseFromString(markup.trim(), 'image/svg+xml');
+	const parseError = parsed.querySelector('parsererror');
+
+	if (parseError || parsed.documentElement.localName !== 'svg') {
+		return null;
+	}
+
+	return parsed.documentElement;
 }

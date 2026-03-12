@@ -4,14 +4,14 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 
 ## Current phase-one checkpoints
 
-| Milestone | Branch                   | Worktree                                      | Commit      |
-| --------- | ------------------------ | --------------------------------------------- | ----------- |
-| 1         | `code/svgplus-phase1`    | `/Users/tav/.codex/worktrees/be67/SVGPlus`    | `3bd9e21`   |
-| 2         | `code/svgplus-phase1-m2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m2` | `2d9ca02`   |
-| 3         | `code/svgplus-phase1-m3` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m3` | `993621d`   |
-| 4         | `code/svgplus-phase1-m4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m4` | `8497f68`   |
-| 5         | `code/svgplus-phase1-m5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m5` | `bcd5fe2`   |
-| 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `7b0e17d`   |
+| Milestone | Branch                   | Worktree                                      | Commit    |
+| --------- | ------------------------ | --------------------------------------------- | --------- |
+| 1         | `code/svgplus-phase1`    | `/Users/tav/.codex/worktrees/be67/SVGPlus`    | `3bd9e21` |
+| 2         | `code/svgplus-phase1-m2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m2` | `2d9ca02` |
+| 3         | `code/svgplus-phase1-m3` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m3` | `993621d` |
+| 4         | `code/svgplus-phase1-m4` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m4` | `8497f68` |
+| 5         | `code/svgplus-phase1-m5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m5` | `bcd5fe2` |
+| 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `7b0e17d` |
 
 ## Running a checkpoint
 

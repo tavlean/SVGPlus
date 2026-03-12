@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { expect, test } from 'vitest';
 
-import { inspectSvgDocument } from './inspect';
+import { inspectSelectedNodeFromMarkup, inspectSvgDocument } from './inspect';
 
 const domWindow = new JSDOM('').window as unknown as Window & typeof globalThis;
 
@@ -38,5 +38,21 @@ test('inspectSvgDocument computes polygon segment summaries', () => {
 		{ label: 'points', value: '3' },
 		{ label: 'segments', value: '3' },
 		{ label: 'total length', value: '34.14' }
+	]);
+});
+
+test('inspectSelectedNodeFromMarkup returns transformed metrics for the selected node', () => {
+	const node = inspectSelectedNodeFromMarkup(
+		'<svg viewBox="0 0 120 80"><rect x="24" y="10" width="40" height="24" data-svgplus-node-id="rect-1" /></svg>',
+		'rect-1',
+		domWindow
+	);
+
+	expect(node?.metrics).toEqual([
+		{ label: 'x', value: '24' },
+		{ label: 'y', value: '10' },
+		{ label: 'width', value: '40' },
+		{ label: 'height', value: '24' },
+		{ label: 'bbox', value: '24,10 40x24' }
 	]);
 });

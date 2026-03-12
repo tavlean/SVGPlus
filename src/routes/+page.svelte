@@ -12,7 +12,7 @@
 		updateTransformDraft,
 		session
 	} from '$lib/session/debugger-session.svelte';
-	import { inspectSvgDocument } from '$lib/svg/inspect';
+	import { inspectSelectedNodeFromMarkup, inspectSvgDocument } from '$lib/svg/inspect';
 	import { materializeOutput } from '$lib/svg/output';
 	import { svgPreviewAttachment } from '$lib/svg/preview';
 	import { sanitizeSvgSource } from '$lib/svg/sanitize';
@@ -24,18 +24,18 @@
 	};
 
 	const milestoneHighlights = [
-		'Keyboard navigation now cycles supported nodes without depending on the preview surface alone.',
-		'Output and transient warnings are separated so copy/import feedback does not erase bake warnings.',
-		'Phase-one review checkpoints are documented so each milestone branch is easy to open and test.'
+		'Authored metrics can now be compared directly against the transformed preview metrics.',
+		'Coordinate debugging starts in phase two without mutating the underlying source model.',
+		'The inspector now exposes where the current preview diverges from authored SVG values.'
 	];
 
 	const upcomingSlices = [
-		'Phase-one stabilization commit, then phase-two branch and worktree progression'
+		'Richer transform summaries, coordinate-space controls, and builder-grade editing flows'
 	];
 
 	const previewNotes = [
-		'Arrow keys cycle nodes, Escape clears selection, and the node list remains fully clickable.',
-		'Output warnings persist while clipboard or import warnings can accumulate separately.',
+		'Phase two begins by contrasting authored geometry with the transformed preview geometry.',
+		'The preview remains the canonical visual state while Output stays separately promotable.',
 		'Path nodes stay inspect-only throughout phase one.'
 	];
 
@@ -76,6 +76,13 @@
 		});
 	});
 	let previewMarkup = $derived(materialized.previewMarkup);
+	let transformedSelection = $derived.by(() => {
+		if (!browser || !session.selection?.id || !previewMarkup) {
+			return null;
+		}
+
+		return inspectSelectedNodeFromMarkup(previewMarkup, session.selection.id, window);
+	});
 	let canPromoteOutput = $derived(
 		session.generatedOutput.length > 0 && (!transformDirty || materialized.canPromote)
 	);
@@ -378,11 +385,12 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 1 / Milestone 6</p>
-			<h1>SVGPlus phase-one stabilization</h1>
+			<p class="eyebrow">Phase 2 / Slice 1</p>
+			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
-				The phase-one debugger is now being tightened for review: keyboard selection, steadier
-				warnings, denser controls, and a documented path for opening each milestone branch.
+				Phase two starts by comparing authored node geometry against the transformed preview state,
+				so coordinate debugging can happen without guessing which values come from the source versus
+				the current draft.
 			</p>
 		</div>
 
@@ -591,6 +599,34 @@
 							{/each}
 						</ul>
 					</div>
+
+					{#if transformedSelection}
+						<div
+							class="inspector-block"
+							role="region"
+							aria-labelledby="coordinate-comparison-title"
+						>
+							<h4 id="coordinate-comparison-title">Coordinate comparison</h4>
+							<div class="comparison-grid">
+								<div>
+									<h5>Authored</h5>
+									<ul class="compact-list">
+										{#each session.selection.metrics as metric (metric.label)}
+											<li>{metric.label}: {metric.value}</li>
+										{/each}
+									</ul>
+								</div>
+								<div>
+									<h5>Current preview</h5>
+									<ul class="compact-list">
+										{#each transformedSelection.metrics as metric (metric.label)}
+											<li>{metric.label}: {metric.value}</li>
+										{/each}
+									</ul>
+								</div>
+							</div>
+						</div>
+					{/if}
 
 					<div class="inspector-block">
 						<h4>Overlay mode</h4>
