@@ -23,6 +23,20 @@ test('inspectSvgDocument annotates supported shapes and returns metadata', () =>
 	});
 	expect(document?.nodes[1].metrics).toEqual([
 		{ label: 'commands', value: '3' },
-		{ label: 'd length', value: '13' }
+		{ label: 'd length', value: '13' },
+		{ label: 'overlay', value: 'inspect-only' }
+	]);
+});
+
+test('inspectSvgDocument computes polygon segment summaries', () => {
+	const document = inspectSvgDocument(
+		'<svg viewBox="0 0 120 80"><polygon points="0,0 10,0 10,10" /></svg>',
+		domWindow
+	);
+
+	expect(document?.nodes[0].metrics).toEqual([
+		{ label: 'points', value: '3' },
+		{ label: 'segments', value: '3' },
+		{ label: 'total length', value: '34.14' }
 	]);
 });

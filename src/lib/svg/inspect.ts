@@ -1,3 +1,4 @@
+import { buildEdges, formatMeasure, parseNumber, parsePointsAttribute } from './geometry';
 import type { InspectableNode, InspectableShapeKind, WorkingDocument } from './types';
 
 type InspectWindow = Window & typeof globalThis;
@@ -31,45 +32,83 @@ function getElementAttributes(element: Element) {
 		}));
 }
 
-function getMetricValue(element: Element, name: string, fallback = '0') {
-	return element.getAttribute(name) ?? fallback;
-}
-
 function getNodeMetrics(kind: InspectableShapeKind, element: Element) {
 	switch (kind) {
-		case 'rect':
+		case 'rect': {
+			const x = parseNumber(element.getAttribute('x'));
+			const y = parseNumber(element.getAttribute('y'));
+			const width = parseNumber(element.getAttribute('width'));
+			const height = parseNumber(element.getAttribute('height'));
 			return [
-				{ label: 'x', value: getMetricValue(element, 'x') },
-				{ label: 'y', value: getMetricValue(element, 'y') },
-				{ label: 'width', value: getMetricValue(element, 'width') },
-				{ label: 'height', value: getMetricValue(element, 'height') }
+				{ label: 'x', value: formatMeasure(x) },
+				{ label: 'y', value: formatMeasure(y) },
+				{ label: 'width', value: formatMeasure(width) },
+				{ label: 'height', value: formatMeasure(height) },
+				{
+					label: 'bbox',
+					value: `${formatMeasure(x)},${formatMeasure(y)} ${formatMeasure(width)}x${formatMeasure(height)}`
+				}
 			];
-		case 'circle':
+		}
+		case 'circle': {
+			const cx = parseNumber(element.getAttribute('cx'));
+			const cy = parseNumber(element.getAttribute('cy'));
+			const radius = parseNumber(element.getAttribute('r'));
 			return [
-				{ label: 'cx', value: getMetricValue(element, 'cx') },
-				{ label: 'cy', value: getMetricValue(element, 'cy') },
-				{ label: 'r', value: getMetricValue(element, 'r') }
+				{ label: 'cx', value: formatMeasure(cx) },
+				{ label: 'cy', value: formatMeasure(cy) },
+				{ label: 'r', value: formatMeasure(radius) },
+				{
+					label: 'bbox',
+					value: `${formatMeasure(cx - radius)},${formatMeasure(cy - radius)} ${formatMeasure(radius * 2)}x${formatMeasure(radius * 2)}`
+				}
 			];
-		case 'ellipse':
+		}
+		case 'ellipse': {
+			const cx = parseNumber(element.getAttribute('cx'));
+			const cy = parseNumber(element.getAttribute('cy'));
+			const rx = parseNumber(element.getAttribute('rx'));
+			const ry = parseNumber(element.getAttribute('ry'));
 			return [
-				{ label: 'cx', value: getMetricValue(element, 'cx') },
-				{ label: 'cy', value: getMetricValue(element, 'cy') },
-				{ label: 'rx', value: getMetricValue(element, 'rx') },
-				{ label: 'ry', value: getMetricValue(element, 'ry') }
+				{ label: 'cx', value: formatMeasure(cx) },
+				{ label: 'cy', value: formatMeasure(cy) },
+				{ label: 'rx', value: formatMeasure(rx) },
+				{ label: 'ry', value: formatMeasure(ry) },
+				{
+					label: 'bbox',
+					value: `${formatMeasure(cx - rx)},${formatMeasure(cy - ry)} ${formatMeasure(rx * 2)}x${formatMeasure(ry * 2)}`
+				}
 			];
-		case 'line':
+		}
+		case 'line': {
+			const x1 = parseNumber(element.getAttribute('x1'));
+			const y1 = parseNumber(element.getAttribute('y1'));
+			const x2 = parseNumber(element.getAttribute('x2'));
+			const y2 = parseNumber(element.getAttribute('y2'));
+			const [edge] = buildEdges(
+				[
+					{ x: x1, y: y1 },
+					{ x: x2, y: y2 }
+				],
+				false
+			);
 			return [
-				{ label: 'x1', value: getMetricValue(element, 'x1') },
-				{ label: 'y1', value: getMetricValue(element, 'y1') },
-				{ label: 'x2', value: getMetricValue(element, 'x2') },
-				{ label: 'y2', value: getMetricValue(element, 'y2') }
+				{ label: 'x1', value: formatMeasure(x1) },
+				{ label: 'y1', value: formatMeasure(y1) },
+				{ label: 'x2', value: formatMeasure(x2) },
+				{ label: 'y2', value: formatMeasure(y2) },
+				{ label: 'length', value: formatMeasure(edge.length) }
 			];
+		}
 		case 'polygon':
 		case 'polyline': {
-			const points = (element.getAttribute('points') ?? '').split(/[\s,]+/).filter(Boolean);
+			const points = parsePointsAttribute(element.getAttribute('points') ?? '');
+			const edges = buildEdges(points, kind === 'polygon');
+			const totalLength = edges.reduce((sum, edge) => sum + edge.length, 0);
 			return [
-				{ label: 'points', value: String(points.length / 2) },
-				{ label: 'tokens', value: String(points.length) }
+				{ label: 'points', value: String(points.length) },
+				{ label: 'segments', value: String(edges.length) },
+				{ label: 'total length', value: formatMeasure(totalLength) }
 			];
 		}
 		case 'path': {
@@ -77,7 +116,8 @@ function getNodeMetrics(kind: InspectableShapeKind, element: Element) {
 			const commands = d.match(/[A-Za-z]/g) ?? [];
 			return [
 				{ label: 'commands', value: String(commands.length) },
-				{ label: 'd length', value: String(d.length) }
+				{ label: 'd length', value: String(d.length) },
+				{ label: 'overlay', value: 'inspect-only' }
 			];
 		}
 	}

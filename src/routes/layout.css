@@ -378,6 +378,41 @@ textarea {
 	stroke-width: 3px;
 }
 
+.preview-art :global(.svgplus-overlay) {
+	pointer-events: none;
+}
+
+.preview-art :global(.svgplus-overlay-line) {
+	stroke: #1662c4;
+	stroke-width: 1.6;
+	fill: none;
+	vector-effect: non-scaling-stroke;
+}
+
+.preview-art :global(.svgplus-overlay-bbox) {
+	stroke-dasharray: 6 4;
+	opacity: 0.85;
+}
+
+.preview-art :global(.svgplus-overlay-point) {
+	fill: #ffffff;
+	stroke: #1662c4;
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.preview-art :global(.svgplus-overlay-text) {
+	fill: #0f2a4f;
+	font-family: 'IBM Plex Mono', 'SFMono-Regular', monospace;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	paint-order: stroke;
+	stroke: rgba(255, 255, 255, 0.92);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+
 .preview-empty {
 	max-width: 28rem;
 	text-align: center;
@@ -438,6 +473,12 @@ textarea {
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--text-soft);
+}
+
+.inspector-note {
+	margin-top: 10px;
+	font-size: 0.92rem;
+	line-height: 1.55;
 }
 
 .detail-grid {

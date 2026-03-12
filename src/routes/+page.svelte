@@ -17,16 +17,16 @@
 	};
 
 	const milestoneHighlights = [
-		'Sanitized SVG is parsed into an inspectable working document.',
-		'Supported shapes are selectable directly from the preview.',
-		'Inspector metadata now reflects the active node instead of placeholder text.'
+		'Selected simple shapes now render world-space overlays directly in the preview.',
+		'Polygon and polyline points are indexed and edge lengths are labeled in place.',
+		'Path nodes remain inspect-only, with metrics in the inspector and no edit handles.'
 	];
 
 	const upcomingSlices = ['Geometry overlays, transform controls, and canonical output'];
 
 	const previewNotes = [
-		'Preview is now DOM-backed again so supported nodes can be selected.',
-		'World-space overlays for simple shapes arrive in milestone 4.',
+		'Overlays are drawn in SVG space after the sanitized document is mounted.',
+		'Simple shapes show geometry hints without mutating the imported source.',
 		'Path nodes stay inspect-only throughout phase one.'
 	];
 
@@ -199,11 +199,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 1 / Milestone 3</p>
-			<h1>SVGPlus preview selection and inspection</h1>
+			<p class="eyebrow">Phase 1 / Milestone 4</p>
+			<h1>SVGPlus geometry overlays</h1>
 			<p class="lede">
-				Sanitized SVG is now parsed into a lightweight working model so supported shapes can be
-				selected directly from the preview and inspected in the right-hand pane.
+				Selected shapes now project lightweight debug overlays into the preview so points, segments,
+				radii, and bounding boxes can be inspected in the same SVG space as the artwork.
 			</p>
 		</div>
 
@@ -402,6 +402,19 @@
 								<li>{metric.label}: {metric.value}</li>
 							{/each}
 						</ul>
+					</div>
+
+					<div class="inspector-block">
+						<h4>Overlay mode</h4>
+						<p class="inspector-note">
+							{#if session.selection.kind === 'path'}
+								Path inspection is read-only in phase one. Metrics stay available, but no preview
+								handles are rendered.
+							{:else}
+								Preview overlays are shown in SVG space for the active shape and update on
+								reselection.
+							{/if}
+						</p>
 					</div>
 
 					<div class="inspector-block">

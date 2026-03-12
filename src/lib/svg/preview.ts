@@ -1,3 +1,5 @@
+import { buildSelectionOverlay } from './overlays';
+
 type PreviewAttachmentParams = {
 	markup: string;
 	selectedId: string | null;
@@ -15,7 +17,7 @@ function renderPreview(element: HTMLElement, params: PreviewAttachmentParams) {
 	template.innerHTML = params.markup;
 	const svg = template.content.firstElementChild;
 
-	if (!(svg instanceof SVGElement)) {
+	if (!(svg instanceof SVGSVGElement)) {
 		return;
 	}
 
@@ -23,6 +25,13 @@ function renderPreview(element: HTMLElement, params: PreviewAttachmentParams) {
 		const selectedNode = svg.querySelector(`[data-svgplus-node-id="${params.selectedId}"]`);
 		if (selectedNode instanceof SVGElement) {
 			selectedNode.setAttribute('data-svgplus-selected', 'true');
+		}
+
+		if (selectedNode instanceof SVGGraphicsElement) {
+			const overlay = buildSelectionOverlay(svg, selectedNode);
+			if (overlay) {
+				svg.append(overlay);
+			}
 		}
 	}
 
