@@ -13,6 +13,14 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 | 5         | `code/svgplus-phase1-m5` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m5` | `bcd5fe2` |
 | 6         | `code/svgplus-phase1-m6` | `/Users/tav/.codex/worktrees/be67/SVGPlus-m6` | `7b0e17d` |
 
+## Current phase-two checkpoints
+
+| Slice    | Branch                | Worktree                                          | Commit    |
+| -------- | --------------------- | ------------------------------------------------- | --------- |
+| 1        | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | `60906d6` |
+| 2        | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | `25fd7c9` |
+| Complete | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | in flight |
+
 ## Running a checkpoint
 
 From the checkpoint worktree you want to inspect:

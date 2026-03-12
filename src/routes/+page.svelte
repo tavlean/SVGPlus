@@ -29,13 +29,13 @@
 	};
 
 	const milestoneHighlights = [
-		'Authored metrics can now be compared directly against the transformed preview metrics.',
-		'Coordinate debugging starts in phase two without mutating the underlying source model.',
-		'The inspector now exposes where the current preview diverges from authored SVG values.'
+		'Authored, current, and delta metrics now stay visible together for supported nodes.',
+		'Transform stack order and bake readiness are explicit before Output is promoted.',
+		'Unsupported bake cases explain why Output is blocked instead of failing silently.'
 	];
 
 	const upcomingSlices = [
-		'Richer transform summaries, coordinate-space controls, and builder-grade editing flows'
+		'Phase three cleanup passes, canonicalization helpers, and safer output normalization'
 	];
 
 	const previewNotes = [
@@ -403,12 +403,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 2 / Slice 1</p>
+			<p class="eyebrow">Phase 2 / Complete</p>
 			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
-				Phase two starts by comparing authored node geometry against the transformed preview state,
-				so coordinate debugging can happen without guessing which values come from the source versus
-				the current draft.
+				Phase two now exposes the full authored-versus-preview debugging loop, including deltas,
+				transform stack order, and explicit bake-readiness feedback before Output is promoted.
 			</p>
 		</div>
 
