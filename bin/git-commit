@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+message="$1"
+shift
+
+git commit -m "$message" "$@"
