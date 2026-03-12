@@ -455,7 +455,7 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 4 / Slice 1</p>
+			<p class="eyebrow">Phase 4 / Complete</p>
 			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
 				Phase four starts turning the debugger into an editor with builder-style move controls for
