@@ -10,6 +10,8 @@ test('resetSessionShell restores the milestone-one session baseline', () => {
 	session.rawSource = '<svg><rect width="10" height="10" /></svg>';
 	session.sanitizedSource = '<svg><rect width="10" height="10"></rect></svg>';
 	session.generatedOutput = '<svg></svg>';
+	session.lastImportMethod = 'file';
+	session.importedFileName = 'shape.svg';
 	session.workingDocument = {
 		nodeCount: 1,
 		shapeCount: 1,
@@ -41,6 +43,8 @@ test('resetSessionShell restores the milestone-one session baseline', () => {
 	expect(session.generatedOutput).toBe('');
 	expect(session.workingDocument).toBeNull();
 	expect(session.selection).toBeNull();
+	expect(session.lastImportMethod).toBe('idle');
+	expect(session.importedFileName).toBeNull();
 	expect(session.transformDraft).toEqual({
 		mode: 'idle',
 		translateX: 0,
