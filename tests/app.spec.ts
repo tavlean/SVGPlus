@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the phase-two coordinate comparison shell', async ({ page }) => {
+test('renders the phase-three cleanup shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
@@ -9,6 +9,31 @@ test('renders the phase-two coordinate comparison shell', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Selection and output' })).toBeVisible();
+});
+
+test('normalizes output through the cleanup pass', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'cleanup.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 100.000 50.500"><g></g><polygon fill="red" stroke-width="2.5000" points="0,0   10,0 10,10"/></svg>'
+		)
+	});
+
+	await page.getByRole('button', { name: 'Enable cleanup pass' }).click();
+
+	const output = page.getByLabel('Generated SVG output');
+	await expect(output).toHaveValue(/viewBox="0 0 100 50.5"/);
+	await expect(output).toHaveValue(/points="0,0 10,0 10,10"/);
+	await expect(output).toHaveValue(/stroke-width="2.5"/);
+	await expect(output).not.toHaveValue(/<g><\/g>/);
+	await expect(page.getByText('Removed 1 empty group wrapper.')).toBeVisible();
+	await expect(
+		page.getByText('Rounded numeric attributes to deterministic display precision.')
+	).toBeVisible();
 });
 
 test('rotates a selected rect and keeps source unchanged until promotion', async ({ page }) => {

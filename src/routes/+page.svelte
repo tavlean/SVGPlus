@@ -5,11 +5,14 @@
 		summarizeBakeReadiness,
 		summarizeTransformStack
 	} from '$lib/svg/compare';
+	import { cleanupSvgMarkup } from '$lib/svg/cleanup';
 	import {
 		appendWarning,
 		applyImportedSvg,
 		applyWorkingDocument,
 		resetTransformDraft,
+		setCleanupMode,
+		setCleanupReport,
 		selectWorkingNode,
 		setGeneratedOutput,
 		setOutputWarnings,
@@ -29,19 +32,17 @@
 	};
 
 	const milestoneHighlights = [
-		'Authored, current, and delta metrics now stay visible together for supported nodes.',
-		'Transform stack order and bake readiness are explicit before Output is promoted.',
-		'Unsupported bake cases explain why Output is blocked instead of failing silently.'
+		'Output can now run through an explicit cleanup pass before review or promotion.',
+		'Normalization reports which wrappers, numeric values, and geometry strings were simplified.',
+		'Cleanup remains opt-in, so the raw import-versus-output split still stays explicit.'
 	];
 
-	const upcomingSlices = [
-		'Phase three cleanup passes, canonicalization helpers, and safer output normalization'
-	];
+	const upcomingSlices = ['Phase four direct-editing handles and builder-style interactions'];
 
 	const previewNotes = [
-		'Phase two begins by contrasting authored geometry with the transformed preview geometry.',
+		'Phase three keeps the same preview semantics while cleanup focuses on serialized Output.',
 		'The preview remains the canonical visual state while Output stays separately promotable.',
-		'Path nodes stay inspect-only throughout phase one.'
+		'Normalization targets deterministic markup, not visual restyling or semantic rewrites.'
 	];
 
 	let isDropActive = $state(false);
@@ -94,6 +95,7 @@
 			: []
 	);
 	let transformStack = $derived(summarizeTransformStack(session.transformDraft));
+	let cleanupActive = $derived(session.cleanupMode === 'normalize');
 	let bakeReadiness = $derived(
 		summarizeBakeReadiness({
 			transformDirty,
@@ -168,6 +170,7 @@
 	function syncMaterializedState() {
 		if (!browser || !session.workingDocument) {
 			setGeneratedOutput('');
+			setCleanupReport([]);
 			setOutputWarnings([]);
 			return;
 		}
@@ -178,8 +181,20 @@
 			draft: session.transformDraft,
 			domWindow: window
 		});
-		setGeneratedOutput(next.outputMarkup);
+		if (session.cleanupMode === 'normalize') {
+			const cleaned = cleanupSvgMarkup(next.outputMarkup, window);
+			setGeneratedOutput(cleaned.markup);
+			setCleanupReport(cleaned.steps);
+		} else {
+			setGeneratedOutput(next.outputMarkup);
+			setCleanupReport([]);
+		}
 		setOutputWarnings(next.warnings);
+	}
+
+	function handleToggleCleanupMode() {
+		setCleanupMode(session.cleanupMode === 'normalize' ? 'off' : 'normalize');
+		syncMaterializedState();
 	}
 
 	function isEditableTarget(target: EventTarget | null) {
@@ -403,11 +418,11 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 2 / Complete</p>
+			<p class="eyebrow">Phase 3 / Slice 1</p>
 			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
-				Phase two now exposes the full authored-versus-preview debugging loop, including deltas,
-				transform stack order, and explicit bake-readiness feedback before Output is promoted.
+				Phase three adds cleanup passes for deterministic Output, making it easier to review,
+				promote, and diff normalized SVG without mutating imported Source implicitly.
 			</p>
 		</div>
 
@@ -820,6 +835,34 @@
 						</li>
 					{/each}
 				</ul>
+			</section>
+
+			<section class="info-card stack-gap" aria-labelledby="cleanup-title">
+				<div class="card-header">
+					<h3 id="cleanup-title">Cleanup pass</h3>
+					<span class="subtle-chip">{cleanupActive ? 'Normalization on' : 'Normalization off'}</span
+					>
+				</div>
+				<p class="inspector-note">
+					When enabled, Output is regenerated through deterministic cleanup before you copy or
+					promote it.
+				</p>
+				<div class="button-row compact-actions">
+					<button type="button" onclick={handleToggleCleanupMode}>
+						{cleanupActive ? 'Disable cleanup pass' : 'Enable cleanup pass'}
+					</button>
+				</div>
+				{#if session.cleanupReport.length > 0}
+					<ul class="compact-list">
+						{#each session.cleanupReport as step (step)}
+							<li>{step}</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="inspector-note">
+						Cleanup report will appear once normalization changes Output.
+					</p>
+				{/if}
 			</section>
 
 			<label class="editor-block">

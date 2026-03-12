@@ -44,6 +44,8 @@ export const session = $state({
 	sanitizedSource: '',
 	workingDocument: null as WorkingDocument | null,
 	generatedOutput: '',
+	cleanupMode: 'off' as 'off' | 'normalize',
+	cleanupReport: [] as string[],
 	selection: null as InspectableNode | null,
 	lastImportMethod: 'idle' as ImportMethod,
 	importedFileName: null as string | null,
@@ -66,6 +68,8 @@ export function resetSessionShell() {
 	session.sanitizedSource = '';
 	session.workingDocument = null;
 	session.generatedOutput = '';
+	session.cleanupMode = 'off';
+	session.cleanupReport = [];
 	session.selection = null;
 	session.lastImportMethod = 'idle';
 	session.importedFileName = null;
@@ -94,6 +98,7 @@ export function applyImportedSvg(payload: {
 	session.importedFileName = payload.fileName ?? null;
 	session.workingDocument = null;
 	session.generatedOutput = '';
+	session.cleanupReport = [];
 	session.selection = null;
 	session.importWarnings = payload.warnings;
 	session.outputWarnings = [];
@@ -113,6 +118,14 @@ export function applyWorkingDocument(document: WorkingDocument | null) {
 
 export function setGeneratedOutput(output: string) {
 	session.generatedOutput = output;
+}
+
+export function setCleanupMode(mode: 'off' | 'normalize') {
+	session.cleanupMode = mode;
+}
+
+export function setCleanupReport(entries: string[]) {
+	session.cleanupReport = entries;
 }
 
 export function setOutputWarnings(entries: SessionWarning[]) {
