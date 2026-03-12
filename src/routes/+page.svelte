@@ -418,7 +418,7 @@
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 3 / Slice 1</p>
+			<p class="eyebrow">Phase 3 / Complete</p>
 			<h1>SVGPlus coordinate comparison</h1>
 			<p class="lede">
 				Phase three adds cleanup passes for deterministic Output, making it easier to review,

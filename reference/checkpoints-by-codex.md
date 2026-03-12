@@ -19,7 +19,14 @@ This repo is being delivered as reviewable checkpoints rather than one long-movi
 | -------- | --------------------- | ------------------------------------------------- | --------- |
 | 1        | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | `60906d6` |
 | 2        | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | `25fd7c9` |
-| Complete | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | in flight |
+| Complete | `code/svgplus-phase2` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase2` | `8e1fb77` |
+
+## Current phase-three checkpoints
+
+| Slice    | Branch                | Worktree                                          | Commit    |
+| -------- | --------------------- | ------------------------------------------------- | --------- |
+| 1        | `code/svgplus-phase3` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase3` | `38f31cd` |
+| Complete | `code/svgplus-phase3` | `/Users/tav/.codex/worktrees/be67/SVGPlus-phase3` | in flight |
 
 ## Running a checkpoint
 
@@ -49,6 +56,8 @@ npm run test:e2e
 - `code/svgplus-phase1-m4`: geometry overlays for simple shapes.
 - `code/svgplus-phase1-m5`: transform baking loop, separate Output, and explicit promotion.
 - `code/svgplus-phase1-m6`: accessibility and stabilization pass.
+- `code/svgplus-phase2`: coordinate comparison, transform stack visibility, and bake-readiness debugging.
+- `code/svgplus-phase3`: deterministic cleanup pass and output normalization report.
 
 ## Next branch progression
 
@@ -56,4 +65,5 @@ The stabilized phase-one checkpoint is the handoff base for the next implementat
 
 - final phase-one branch/worktree remains reviewable
 - `code/svgplus-phase2` starts richer transform and coordinate debugging
+- `code/svgplus-phase3` adds cleanup and canonicalization helpers
 - later phases continue the same milestone-branch pattern
