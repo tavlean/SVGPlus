@@ -23,7 +23,7 @@ test('inspectSvgDocument annotates supported shapes and returns metadata', () =>
 	});
 	expect(document?.nodes[1].metrics).toEqual([
 		{ label: 'commands', value: '3' },
-		{ label: 'd length', value: '13' },
+		{ label: 'd length', value: '11' },
 		{ label: 'overlay', value: 'inspect-only' }
 	]);
 });

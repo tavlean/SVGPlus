@@ -34,7 +34,8 @@ function refreshWarnings() {
 	session.warnings = [
 		...createShellWarnings(),
 		...session.importWarnings,
-		...session.runtimeWarnings
+		...session.outputWarnings,
+		...session.transientWarnings
 	];
 }
 
@@ -47,7 +48,8 @@ export const session = $state({
 	lastImportMethod: 'idle' as ImportMethod,
 	importedFileName: null as string | null,
 	importWarnings: [] as SessionWarning[],
-	runtimeWarnings: [] as SessionWarning[],
+	outputWarnings: [] as SessionWarning[],
+	transientWarnings: [] as SessionWarning[],
 	transformDraft: {
 		mode: 'idle',
 		translateX: 0,
@@ -68,7 +70,8 @@ export function resetSessionShell() {
 	session.lastImportMethod = 'idle';
 	session.importedFileName = null;
 	session.importWarnings = [];
-	session.runtimeWarnings = [];
+	session.outputWarnings = [];
+	session.transientWarnings = [];
 	session.transformDraft.mode = 'idle';
 	session.transformDraft.translateX = 0;
 	session.transformDraft.translateY = 0;
@@ -93,12 +96,13 @@ export function applyImportedSvg(payload: {
 	session.generatedOutput = '';
 	session.selection = null;
 	session.importWarnings = payload.warnings;
-	session.runtimeWarnings = [];
+	session.outputWarnings = [];
+	session.transientWarnings = [];
 	refreshWarnings();
 }
 
 export function appendWarning(entry: SessionWarning) {
-	session.runtimeWarnings = [...session.runtimeWarnings, entry];
+	session.transientWarnings = [...session.transientWarnings, entry];
 	refreshWarnings();
 }
 
@@ -111,8 +115,8 @@ export function setGeneratedOutput(output: string) {
 	session.generatedOutput = output;
 }
 
-export function setRuntimeWarnings(entries: SessionWarning[]) {
-	session.runtimeWarnings = entries;
+export function setOutputWarnings(entries: SessionWarning[]) {
+	session.outputWarnings = entries;
 	refreshWarnings();
 }
 

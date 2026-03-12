@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the milestone-five transform shell', async ({ page }) => {
+test('renders the milestone-six stabilization shell', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(
-		page.getByRole('heading', { level: 1, name: 'SVGPlus transform baking loop' })
+		page.getByRole('heading', { level: 1, name: 'SVGPlus phase-one stabilization' })
 	).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Source' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Preview' })).toBeVisible();
@@ -89,4 +89,50 @@ test('blocks path baking with an explicit warning', async ({ page }) => {
 		page.getByText('Path nodes remain inspect-only in phase one, so transform baking is disabled.')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Promote output to source' })).toBeDisabled();
+});
+
+test('cycles supported nodes from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'nodes.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><rect width="20" height="12" x="10" y="10" /><circle cx="70" cy="30" r="10" /></svg>'
+		)
+	});
+
+	await page.keyboard.press('ArrowRight');
+	await expect(
+		page.getByLabel('Application status').getByText('Rect 1', { exact: true })
+	).toBeVisible();
+
+	await page.keyboard.press('ArrowRight');
+	await expect(
+		page.getByLabel('Application status').getByText('Circle 1', { exact: true })
+	).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await expect(
+		page.getByLabel('Application status').getByText('None', { exact: true })
+	).toBeVisible();
+});
+
+test('imports malicious svg safely and reports sanitization', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'unsafe.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 120 80"><script>alert(1)</script><rect width="20" height="12" x="10" y="10" /></svg>'
+		)
+	});
+
+	await expect(page.locator('[data-svgplus-node-id="rect-1"]')).toBeVisible();
+	await expect(page.getByText('Removed risky elements from the preview: script.')).toBeVisible();
+	await expect(page.getByLabel('SVG source')).toHaveValue(/<script>alert\(1\)<\/script>/);
+	await expect(page.getByLabel('Generated SVG output')).not.toHaveValue(/script/i);
 });

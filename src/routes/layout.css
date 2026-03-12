@@ -537,6 +537,50 @@ textarea {
 	margin-top: 14px;
 }
 
+.node-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.node-chip {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 12px;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--border);
+	background: var(--panel-subtle);
+	color: var(--text);
+	text-align: left;
+}
+
+.node-chip span {
+	font-weight: 600;
+}
+
+.node-chip strong {
+	font-size: 0.74rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--text-soft);
+}
+
+.node-chip.node-active {
+	border-color: rgba(22, 98, 196, 0.42);
+	background: var(--accent-soft);
+}
+
+:global(button:focus-visible),
+.field input:focus-visible,
+.node-chip:focus-visible {
+	outline: 2px solid rgba(22, 98, 196, 0.55);
+	outline-offset: 2px;
+}
+
 .detail-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -618,6 +662,10 @@ textarea {
 	}
 
 	.transform-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.node-list {
 		grid-template-columns: 1fr;
 	}
 

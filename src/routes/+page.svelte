@@ -7,7 +7,7 @@
 		resetTransformDraft,
 		selectWorkingNode,
 		setGeneratedOutput,
-		setRuntimeWarnings,
+		setOutputWarnings,
 		setTransformMode,
 		updateTransformDraft,
 		session
@@ -24,18 +24,18 @@
 	};
 
 	const milestoneHighlights = [
-		'Translate, rotate, and scale now drive a baked preview/output loop for simple shapes.',
-		'Output is generated from the working model while Source remains unchanged until promotion.',
-		'Unsupported bake cases stay disabled with explicit warnings instead of silent transform drift.'
+		'Keyboard navigation now cycles supported nodes without depending on the preview surface alone.',
+		'Output and transient warnings are separated so copy/import feedback does not erase bake warnings.',
+		'Phase-one review checkpoints are documented so each milestone branch is easy to open and test.'
 	];
 
 	const upcomingSlices = [
-		'Accessibility, keyboard polish, warning cleanup, and phase-one stabilization'
+		'Phase-one stabilization commit, then phase-two branch and worktree progression'
 	];
 
 	const previewNotes = [
-		'The preview now reflects the current transform draft before Source is promoted.',
-		'Output is serialized from the same working model used by the preview surface.',
+		'Arrow keys cycle nodes, Escape clears selection, and the node list remains fully clickable.',
+		'Output warnings persist while clipboard or import warnings can accumulate separately.',
 		'Path nodes stay inspect-only throughout phase one.'
 	];
 
@@ -119,6 +119,10 @@
 		syncMaterializedState();
 	}
 
+	function handleSelectNodeButton(nodeId: string) {
+		handleSelection(nodeId);
+	}
+
 	function handleTransformNumberInput(
 		key: 'translateX' | 'translateY' | 'rotate' | 'scaleX' | 'scaleY',
 		mode: 'translate' | 'rotate' | 'scale',
@@ -139,7 +143,7 @@
 	function syncMaterializedState() {
 		if (!browser || !session.workingDocument) {
 			setGeneratedOutput('');
-			setRuntimeWarnings([]);
+			setOutputWarnings([]);
 			return;
 		}
 
@@ -150,7 +154,59 @@
 			domWindow: window
 		});
 		setGeneratedOutput(next.outputMarkup);
-		setRuntimeWarnings(next.warnings);
+		setOutputWarnings(next.warnings);
+	}
+
+	function isEditableTarget(target: EventTarget | null) {
+		return (
+			target instanceof HTMLInputElement ||
+			target instanceof HTMLTextAreaElement ||
+			target instanceof HTMLButtonElement ||
+			(target instanceof HTMLElement && target.isContentEditable)
+		);
+	}
+
+	function stepSelection(direction: 1 | -1) {
+		const nodes = session.workingDocument?.nodes ?? [];
+		if (nodes.length === 0) {
+			return;
+		}
+
+		const currentIndex = session.selection
+			? nodes.findIndex((node) => node.id === session.selection?.id)
+			: -1;
+		const nextIndex =
+			currentIndex === -1
+				? direction === 1
+					? 0
+					: nodes.length - 1
+				: (currentIndex + direction + nodes.length) % nodes.length;
+
+		handleSelection(nodes[nextIndex].id);
+	}
+
+	function handleDocumentKeydown(event: KeyboardEvent) {
+		if (isEditableTarget(event.target)) {
+			return;
+		}
+
+		if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+			event.preventDefault();
+			stepSelection(1);
+			return;
+		}
+
+		if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			stepSelection(-1);
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			handleSelection(null);
+			return;
+		}
 	}
 
 	async function handleCopyOutput() {
@@ -317,16 +373,16 @@
 	/>
 </svelte:head>
 
-<svelte:document onpaste={handleDocumentPaste} />
+<svelte:document onpaste={handleDocumentPaste} onkeydown={handleDocumentKeydown} />
 
 <div class="workspace">
 	<header class="app-header">
 		<div>
-			<p class="eyebrow">Phase 1 / Milestone 5</p>
-			<h1>SVGPlus transform baking loop</h1>
+			<p class="eyebrow">Phase 1 / Milestone 6</p>
+			<h1>SVGPlus phase-one stabilization</h1>
 			<p class="lede">
-				Translate, rotate, and scale now update the preview and generate a separate baked Output,
-				while Source stays frozen until you explicitly promote the result.
+				The phase-one debugger is now being tightened for review: keyboard selection, steadier
+				warnings, denser controls, and a documented path for opening each milestone branch.
 			</p>
 		</div>
 
@@ -415,6 +471,15 @@
 						<li>{item}</li>
 					{/each}
 				</ul>
+			</section>
+
+			<section class="info-card stack-gap" aria-labelledby="checkpoint-guide-title">
+				<h3 id="checkpoint-guide-title">Checkpoint guide</h3>
+				<p>
+					Review branches and worktrees are listed in
+					<code>reference/checkpoints-by-codex.md</code> so each milestone snapshot can be opened locally
+					without guesswork.
+				</p>
 			</section>
 		</section>
 
@@ -549,6 +614,28 @@
 						</ul>
 					</div>
 				{/if}
+
+				<div class="inspector-block">
+					<h4>Nodes</h4>
+					<div class="node-list" role="list" aria-label="Inspectable nodes">
+						{#if session.workingDocument?.nodes.length}
+							{#each session.workingDocument.nodes as node (node.id)}
+								<button
+									type="button"
+									class:node-active={session.selection?.id === node.id}
+									class="node-chip"
+									aria-pressed={session.selection?.id === node.id}
+									onclick={() => handleSelectNodeButton(node.id)}
+								>
+									<span>{node.label}</span>
+									<strong>{node.kind}</strong>
+								</button>
+							{/each}
+						{:else}
+							<p class="inspector-note">Import SVG to populate the supported-node list.</p>
+						{/if}
+					</div>
+				</div>
 			</section>
 
 			<section class="info-card stack-gap" aria-labelledby="transform-title">

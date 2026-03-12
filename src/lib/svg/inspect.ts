@@ -1,3 +1,4 @@
+import { SVGPathData } from 'svg-pathdata';
 import { buildEdges, formatMeasure, parseNumber, parsePointsAttribute } from './geometry';
 import type { InspectableNode, InspectableShapeKind, WorkingDocument } from './types';
 
@@ -113,12 +114,22 @@ function getNodeMetrics(kind: InspectableShapeKind, element: Element) {
 		}
 		case 'path': {
 			const d = element.getAttribute('d') ?? '';
-			const commands = d.match(/[A-Za-z]/g) ?? [];
-			return [
-				{ label: 'commands', value: String(commands.length) },
-				{ label: 'd length', value: String(d.length) },
-				{ label: 'overlay', value: 'inspect-only' }
-			];
+			try {
+				const commands = SVGPathData.parse(d);
+				const encoded = SVGPathData.encode(commands);
+				return [
+					{ label: 'commands', value: String(commands.length) },
+					{ label: 'd length', value: String(encoded.length) },
+					{ label: 'overlay', value: 'inspect-only' }
+				];
+			} catch {
+				const commands = d.match(/[A-Za-z]/g) ?? [];
+				return [
+					{ label: 'commands', value: String(commands.length) },
+					{ label: 'd length', value: String(d.length) },
+					{ label: 'overlay', value: 'inspect-only' }
+				];
+			}
 		}
 	}
 }
